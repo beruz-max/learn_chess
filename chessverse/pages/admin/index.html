@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Demo — CHESSVERSE</title>
+  <link rel="stylesheet" href="../../css/tokens.css" />
+  <link rel="stylesheet" href="../../css/reset.css" />
+  <link rel="stylesheet" href="../../css/global.css" />
+  <link rel="stylesheet" href="../../css/layout.css" />
+  <link rel="stylesheet" href="../../css/components.css" />
+  <link rel="stylesheet" href="../../css/responsive.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <a href="../../index.html" class="logo"><span class="logo-icon">♛</span><span>CHESSVERSE Admin</span></a>
+      <div class="nav-actions">
+        <span class="badge badge-gold">Demo Mode</span>
+        <a href="../../index.html" class="btn btn-secondary btn-sm">Back to Site</a>
+      </div>
+    </div>
+  </nav>
+  <main class="main-content">
+    <div class="container" style="padding-top:2.5rem;padding-bottom:4rem;">
+      <div style="background:rgba(232,184,90,0.1);border:1px solid rgba(232,184,90,0.3);border-radius:14px;padding:1rem;margin-bottom:2rem;font-size:0.875rem;">
+        This is a frontend demo admin panel with local sample data. It is not connected to a secure backend.
+      </div>
+      <h1 style="margin-bottom:2rem;">Admin Overview</h1>
+      <div class="grid-4" style="margin-bottom:2.5rem;">
+        <div class="stat-card"><div class="stat-value">1.2k</div><div class="stat-label">Demo Users</div></div>
+        <div class="stat-card"><div class="stat-value">48</div><div class="stat-label">Lessons</div></div>
+        <div class="stat-card"><div class="stat-value">200+</div><div class="stat-label">Puzzles</div></div>
+        <div class="stat-card"><div class="stat-value">3.4k</div><div class="stat-label">Games (demo)</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-bottom:1rem;">Content Management</h3>
+          <p style="font-size:0.875rem;margin-bottom:1rem;">Courses, lessons, and puzzles — demo only.</p>
+          <button class="btn btn-secondary btn-sm" disabled>Courses</button>
+          <button class="btn btn-secondary btn-sm" disabled style="margin-left:0.5rem;">Lessons</button>
+          <button class="btn btn-secondary btn-sm" disabled style="margin-left:0.5rem;">Puzzles</button>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:1rem;">Users & Analytics</h3>
+          <p style="font-size:0.875rem;margin-bottom:1rem;">Would connect to a real API in production.</p>
+          <button class="btn btn-secondary btn-sm" disabled>Users</button>
+          <button class="btn btn-secondary btn-sm" disabled style="margin-left:0.5rem;">Analytics</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

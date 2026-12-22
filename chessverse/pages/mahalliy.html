@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ikki o'yinchi — CHESSVERSE</title>
+  <link rel="stylesheet" href="../css/tokens.css" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/layout.css" />
+  <link rel="stylesheet" href="../css/chessboard.css" />
+  <style>
+    .play-grid { display: grid; grid-template-columns: 1fr 280px; gap: 2rem; max-width: 900px; margin: 0 auto; }
+    @media (max-width: 800px) { .play-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <a href="../index.html" class="logo"><span class="logo-mark">♛</span><span>CHESSVERSE</span></a>
+      <div class="nav-links">
+        <a href="organish.html" class="nav-link">O'rganish</a>
+        <a href="oyna.html" class="nav-link">AI bilan o'ynash</a>
+        <a href="mahalliy.html" class="nav-link active">Ikki o'yinchi</a>
+        <a href="profil.html" class="nav-link">Profil</a>
+      </div>
+      <div class="nav-actions"><button class="mobile-btn" id="menuBtn">☰</button></div>
+    </div>
+  </nav>
+  <div class="mobile-nav" id="mobileNav">
+    <a href="oyna.html" class="nav-link">AI bilan o'ynash</a>
+    <a href="mahalliy.html" class="nav-link">Ikki o'yinchi</a>
+    <a href="../index.html" class="nav-link">Bosh sahifa</a>
+  </div>
+  <main class="main">
+    <div class="container" style="padding:2rem 1.5rem 4rem;">
+      <div style="text-align:center;margin-bottom:2rem;">
+        <h1 style="font-size:1.85rem;">Ikki o'yinchi</h1>
+        <p class="text-2">Bir qurilmada do'stingiz bilan o'ynang</p>
+      </div>
+      <div class="play-grid">
+        <div>
+          <div id="status" class="status-bar play">Oq yuradi</div>
+          <div id="board"></div>
+          <div class="board-ctrls">
+            <button class="btn btn-ghost btn-sm" id="btnUndo">↩ Orqaga</button>
+            <button class="btn btn-ghost btn-sm" id="btnFlip">⇅ Aylantirish</button>
+            <button class="btn btn-ghost btn-sm" id="btnNew">↻ Yangi</button>
+          </div>
+        </div>
+        <div>
+          <div class="card-3d">
+            <div style="font-size:0.75rem;font-weight:600;color:var(--text-3);margin-bottom:0.75rem;">YURISHLAR</div>
+            <div class="move-list" id="moves"><span class="text-muted">Hali yo'q</span></div>
+          </div>
+          <div class="card-3d" id="resultCard" style="display:none;margin-top:1rem;text-align:center;">
+            <h3 id="resultTitle"></h3>
+            <button class="btn btn-primary" style="width:100%;margin-top:1rem;" id="btnAgain">Yana</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <script src="../js/chess/chess.min.js"></script>
+  <script type="module">
+    import { ChessGame } from '../js/chess/game.js';
+    document.getElementById('menuBtn')?.addEventListener('click', () => document.getElementById('mobileNav').classList.toggle('open'));
+    const statusEl = document.getElementById('status');
+    const movesEl = document.getElementById('moves');
+    const resultCard = document.getElementById('resultCard');
+    const game = new ChessGame(document.getElementById('board'), {
+      mode: 'local',
+      onUpdate(s) {
+        if (s.gameOver) { statusEl.textContent = 'Tugadi — ' + s.result; statusEl.className = 'status-bar over'; }
+        else if (s.inCheck) { statusEl.textContent = 'Shax! — ' + (s.turn==='w'?'Oq':'Qora'); statusEl.className = 'status-bar check'; }
+        else { statusEl.textContent = (s.turn==='w'?'Oq':'Qora') + ' yuradi'; statusEl.className = 'status-bar play'; }
+        const h = s.history || [];
+        movesEl.innerHTML = h.length ? h.reduce((html, m, i) => {
+          if (i % 2 === 0) html += `<div class="move-row"><span class="move-n">${i/2+1}.</span><span>${m.san}</span><span>${h[i+1]?.san||''}</span></div>`;
+          return html;
+        }, '') : '<span class="text-muted">Hali yo\'q</span>';
+      },
+      onGameOver({ result, reason }) {
+        resultCard.style.display = 'block';
+        document.getElementById('resultTitle').textContent =
+          result === '1/2-1/2' ? 'Durang' : result === '1-0' ? 'Oq yutdi' : 'Qora yutdi';
+      },
+    });
+    document.getElementById('btnUndo').onclick = () => { game.undo(); resultCard.style.display='none'; };
+    document.getElementById('btnFlip').onclick = () => game.board.flip();
+    document.getElementById('btnNew').onclick = () => { game.reset(); resultCard.style.display='none'; };
+    document.getElementById('btnAgain').onclick = () => { game.reset(); resultCard.style.display='none'; };
+  </script>
+</body>
+</html>

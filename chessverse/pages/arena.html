@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chess Arena — CHESSVERSE</title>
+  <link rel="stylesheet" href="../css/tokens.css" />
+  <link rel="stylesheet" href="../css/reset.css" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/layout.css" />
+  <link rel="stylesheet" href="../css/components.css" />
+  <link rel="stylesheet" href="../css/animations.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <a href="../index.html" class="logo"><span class="logo-icon">♛</span><span>CHESSVERSE</span></a>
+      <div class="nav-links">
+        <a href="academy.html" class="nav-link">Academy</a>
+        <a href="arena.html" class="nav-link active">Arena</a>
+        <a href="chess-lab.html" class="nav-link">Chess Lab</a>
+        <a href="puzzles.html" class="nav-link">Puzzles</a>
+        <a href="profile.html" class="nav-link">Profile</a>
+      </div>
+      <div class="nav-actions">
+        <select class="lang-select" id="langSelect"><option value="en">EN</option><option value="uz">UZ</option><option value="ru">RU</option></select>
+        <button class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
+      </div>
+    </div>
+  </nav>
+  <div class="mobile-nav" id="mobileNav">
+    <a href="academy.html" class="nav-link">Academy</a>
+    <a href="arena.html" class="nav-link">Arena</a>
+    <a href="chess-lab.html" class="nav-link">Chess Lab</a>
+    <a href="puzzles.html" class="nav-link">Puzzles</a>
+    <a href="profile.html" class="nav-link">Profile</a>
+  </div>
+
+  <main class="main-content">
+    <div class="page-hero">
+      <div class="container">
+        <h1>Chess Arena</h1>
+        <p>Choose your battlefield. Play against the engine, a friend, or prepare for online matches.</p>
+      </div>
+    </div>
+
+    <section class="section" style="padding-top:0;">
+      <div class="container">
+        <div class="grid-3">
+          <a href="play-computer.html" class="exp-card" style="text-decoration:none;color:inherit;">
+            <div class="exp-icon" style="background:rgba(0,200,150,0.12);color:var(--cv-emerald);">🤖</div>
+            <h3>vs Computer</h3>
+            <p>Face Stockfish at Beginner, Easy, Intermediate, Advanced, or Expert level. Full rules, undo, and analysis-ready.</p>
+            <span class="btn btn-primary btn-sm">Play Now</span>
+          </a>
+          <a href="local-game.html" class="exp-card" style="text-decoration:none;color:inherit;">
+            <div class="exp-icon" style="background:rgba(214,179,106,0.12);color:var(--cv-gold);">👥</div>
+            <h3>Local Multiplayer</h3>
+            <p>Two players on the same device. Pass-and-play with full chess rules, clocks optional, and clear turn indicators.</p>
+            <span class="btn btn-secondary btn-sm">Start Local Game</span>
+          </a>
+          <div class="exp-card">
+            <div class="exp-icon" style="background:rgba(165,174,168,0.12);color:var(--cv-text-secondary);">🌐</div>
+            <h3>Online Multiplayer</h3>
+            <p>Lobby interface prepared for future WebSocket backend. Real matchmaking is not active in this demo build.</p>
+            <span class="badge">Demo — Backend Required</span>
+          </div>
+        </div>
+
+        <div style="margin-top:var(--space-16);">
+          <h3 style="margin-bottom:var(--space-6);">Recent Games</h3>
+          <div class="card" id="recentGames">
+            <p class="text-muted" style="font-size:var(--text-sm);">No games recorded yet. Play a match to see history here.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-bottom" style="border:none;padding:0;">
+        <span>© 2026 CHESSVERSE</span>
+        <a href="../index.html">Home</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module">
+    import { initApp } from '../js/app.js';
+    import { getGameHistory } from '../js/storage.js';
+    initApp();
+
+    getGameHistory(10).then(games => {
+      const el = document.getElementById('recentGames');
+      if (!games.length) return;
+      el.innerHTML = games.map(g => `
+        <div style="display:flex;justify-content:space-between;padding:0.5rem 0;border-bottom:1px solid var(--cv-border);font-size:var(--text-sm);">
+          <span>${g.mode || 'Game'} — ${g.result || '?'}</span>
+          <span class="text-muted">${new Date(g.date).toLocaleDateString()}</span>
+        </div>
+      `).join('');
+    }).catch(() => {});
+  </script>
+</body>
+</html>

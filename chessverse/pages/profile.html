@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Profile — CHESSVERSE</title>
+  <link rel="stylesheet" href="../css/tokens.css" />
+  <link rel="stylesheet" href="../css/reset.css" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/layout.css" />
+  <link rel="stylesheet" href="../css/components.css" />
+  <link rel="stylesheet" href="../css/animations.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <a href="../index.html" class="logo"><span class="logo-icon">♛</span><span>CHESSVERSE</span></a>
+      <div class="nav-links">
+        <a href="academy.html" class="nav-link">Academy</a>
+        <a href="arena.html" class="nav-link">Arena</a>
+        <a href="chess-lab.html" class="nav-link">Chess Lab</a>
+        <a href="puzzles.html" class="nav-link">Puzzles</a>
+        <a href="profile.html" class="nav-link active">Profile</a>
+      </div>
+      <div class="nav-actions">
+        <select class="lang-select" id="langSelect"><option value="en">EN</option><option value="uz">UZ</option><option value="ru">RU</option></select>
+        <button class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main-content">
+    <div class="container" style="padding-top:var(--space-10);padding-bottom:var(--space-16);">
+      <div class="grid-2" style="align-items:start;gap:var(--space-8);">
+        <div>
+          <div class="card" style="text-align:center;margin-bottom:var(--space-6);">
+            <div style="width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,var(--cv-emerald),var(--cv-gold));display:grid;place-items:center;font-size:2rem;margin:0 auto var(--space-4);color:var(--cv-bg);" id="avatar">♛</div>
+            <h2 id="username" style="margin-bottom:var(--space-1);">Guest Player</h2>
+            <p class="text-muted" style="font-size:var(--text-sm);">Local demo account</p>
+            <div style="display:flex;justify-content:center;gap:var(--space-6);margin-top:var(--space-6);">
+              <div class="stat-card" style="padding:var(--space-3);min-width:80px;">
+                <div class="stat-value" style="font-size:var(--text-xl);" id="rating">1200</div>
+                <div class="stat-label">Rating</div>
+              </div>
+              <div class="stat-card" style="padding:var(--space-3);min-width:80px;">
+                <div class="stat-value" style="font-size:var(--text-xl);" id="level">1</div>
+                <div class="stat-label">Level</div>
+              </div>
+              <div class="stat-card" style="padding:var(--space-3);min-width:80px;">
+                <div class="stat-value" style="font-size:var(--text-xl);" id="xp">0</div>
+                <div class="stat-label">XP</div>
+              </div>
+            </div>
+            <div style="margin-top:var(--space-5);">
+              <div class="progress-bar"><div class="progress-bar-fill" id="xpBar" style="width:0%"></div></div>
+              <p class="text-muted" style="font-size:var(--text-xs);margin-top:var(--space-1);" id="xpLabel">0 / 100 XP to next level</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <h4 style="margin-bottom:var(--space-4);font-family:var(--font-body);">Edit Profile</h4>
+            <div class="form-group">
+              <label class="form-label">Username</label>
+              <input class="form-input" id="inputUsername" maxlength="24" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Board Theme</label>
+              <select class="form-input" id="inputTheme">
+                <option value="classic">Classic Wood</option>
+                <option value="tournament">Tournament Green</option>
+                <option value="marble">Marble</option>
+                <option value="midnight">Midnight</option>
+                <option value="emerald">Emerald Luxury</option>
+              </select>
+            </div>
+            <button class="btn btn-primary" id="btnSave">Save Preferences</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="grid-2" style="margin-bottom:var(--space-6);">
+            <div class="stat-card"><div class="stat-value" id="wins">0</div><div class="stat-label">Wins</div></div>
+            <div class="stat-card"><div class="stat-value" id="losses">0</div><div class="stat-label">Losses</div></div>
+            <div class="stat-card"><div class="stat-value" id="draws">0</div><div class="stat-label">Draws</div></div>
+            <div class="stat-card"><div class="stat-value" id="puzzles">0</div><div class="stat-label">Puzzles</div></div>
+          </div>
+
+          <div class="card" style="margin-bottom:var(--space-6);">
+            <h4 style="margin-bottom:var(--space-4);font-family:var(--font-body);">Daily Progress</h4>
+            <div style="display:flex;flex-direction:column;gap:var(--space-3);" id="dailyGoals"></div>
+          </div>
+
+          <div class="card">
+            <h4 style="margin-bottom:var(--space-4);font-family:var(--font-body);">Achievements</h4>
+            <div id="achievementsList" style="display:flex;flex-direction:column;gap:var(--space-3);"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { initApp, showToast } from '../js/app.js';
+    import { getUser, updateUser, getLevelProgress } from '../js/user/profile.js';
+
+    initApp();
+
+    const ACHIEVEMENT_DEFS = [
+      { id: 'first_move', icon: '♟', title: 'First Move', desc: 'Play your first game' },
+      { id: 'first_win', icon: '🏆', title: 'First Victory', desc: 'Win a game' },
+      { id: 'puzzle_10', icon: '🧩', title: 'Puzzle Starter', desc: 'Solve 10 puzzles' },
+      { id: 'puzzle_50', icon: '🎯', title: 'Tactician', desc: 'Solve 50 puzzles' },
+      { id: 'streak_7', icon: '🔥', title: 'Week Streak', desc: '7-day puzzle streak' },
+      { id: 'wins_10', icon: '⚔️', title: 'Competitor', desc: 'Win 10 games' },
+      { id: 'wins_25', icon: '👑', title: 'Checkmate Master', desc: 'Win 25 games' },
+      { id: 'lessons_5', icon: '📚', title: 'Student', desc: 'Complete 5 lessons' },
+      { id: 'level_5', icon: '⭐', title: 'Rising Star', desc: 'Reach level 5' },
+      { id: 'rating_1500', icon: '💎', title: 'Strong Player', desc: 'Reach 1500 rating' },
+    ];
+
+    function refresh() {
+      const u = getUser();
+      const lp = getLevelProgress();
+      document.getElementById('username').textContent = u.username;
+      document.getElementById('avatar').textContent = u.avatar || '♛';
+      document.getElementById('rating').textContent = u.rating;
+      document.getElementById('level').textContent = u.level;
+      document.getElementById('xp').textContent = u.xp;
+      document.getElementById('xpBar').style.width = lp.progress + '%';
+      document.getElementById('xpLabel').textContent = `${u.xp} / ${lp.nextLevelXP} XP to level ${u.level + 1}`;
+      document.getElementById('wins').textContent = u.wins;
+      document.getElementById('losses').textContent = u.losses;
+      document.getElementById('draws').textContent = u.draws;
+      document.getElementById('puzzles').textContent = u.puzzlesSolved;
+      document.getElementById('inputUsername').value = u.username;
+      document.getElementById('inputTheme').value = u.boardTheme || 'classic';
+
+      const daily = u.dailyProgress || {};
+      const goals = u.dailyGoals || { puzzles: 5, lessons: 1, games: 1 };
+      document.getElementById('dailyGoals').innerHTML = [
+        { key: 'puzzles', label: 'Puzzles' },
+        { key: 'lessons', label: 'Lessons' },
+        { key: 'games', label: 'Games' },
+      ].map(g => {
+        const cur = daily[g.key] || 0;
+        const max = goals[g.key] || 1;
+        const pct = Math.min(100, (cur / max) * 100);
+        return `<div><div style="display:flex;justify-content:space-between;font-size:var(--text-sm);margin-bottom:4px;"><span>${g.label}</span><span class="text-muted">${cur}/${max}</span></div><div class="progress-bar"><div class="progress-bar-fill" style="width:${pct}%"></div></div></div>`;
+      }).join('');
+
+      const unlocked = new Set(u.achievements || []);
+      document.getElementById('achievementsList').innerHTML = ACHIEVEMENT_DEFS.map(a => `
+        <div class="achievement ${unlocked.has(a.id) ? '' : 'locked'}">
+          <div class="achievement-icon">${a.icon}</div>
+          <div class="achievement-info"><h4>${a.title}</h4><p>${a.desc}</p></div>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('btnSave').onclick = () => {
+      updateUser({
+        username: document.getElementById('inputUsername').value.trim() || 'Guest Player',
+        boardTheme: document.getElementById('inputTheme').value,
+      });
+      document.documentElement.setAttribute('data-board-theme', document.getElementById('inputTheme').value);
+      showToast('Preferences saved', 'success');
+      refresh();
+    };
+
+    refresh();
+  </script>
+</body>
+</html>

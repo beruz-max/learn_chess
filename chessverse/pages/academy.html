@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chess Academy — CHESSVERSE</title>
+  <link rel="stylesheet" href="../css/tokens.css" />
+  <link rel="stylesheet" href="../css/reset.css" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/layout.css" />
+  <link rel="stylesheet" href="../css/components.css" />
+  <link rel="stylesheet" href="../css/chessboard.css" />
+  <link rel="stylesheet" href="../css/animations.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <a href="../index.html" class="logo"><span class="logo-icon">♛</span><span>CHESSVERSE</span></a>
+      <div class="nav-links">
+        <a href="academy.html" class="nav-link active">Academy</a>
+        <a href="arena.html" class="nav-link">Arena</a>
+        <a href="chess-lab.html" class="nav-link">Chess Lab</a>
+        <a href="puzzles.html" class="nav-link">Puzzles</a>
+        <a href="profile.html" class="nav-link">Profile</a>
+      </div>
+      <div class="nav-actions">
+        <select class="lang-select" id="langSelect"><option value="en">EN</option><option value="uz">UZ</option><option value="ru">RU</option></select>
+        <button class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
+      </div>
+    </div>
+  </nav>
+  <div class="mobile-nav" id="mobileNav">
+    <a href="academy.html" class="nav-link">Academy</a>
+    <a href="arena.html" class="nav-link">Arena</a>
+    <a href="chess-lab.html" class="nav-link">Chess Lab</a>
+    <a href="puzzles.html" class="nav-link">Puzzles</a>
+    <a href="profile.html" class="nav-link">Profile</a>
+  </div>
+
+  <main class="main-content">
+    <div class="page-hero">
+      <div class="container">
+        <h1>Chess Academy</h1>
+        <p>Structured paths from absolute beginner to advanced strategy. Every lesson includes real instruction and an interactive board.</p>
+      </div>
+    </div>
+
+    <section class="section" style="padding-top:0;">
+      <div class="container">
+        <div id="coursesList" class="grid-3"></div>
+
+        <div style="margin-top:var(--space-16);" id="lessonSection" hidden>
+          <button class="btn btn-ghost btn-sm" id="backToCourses" style="margin-bottom:var(--space-6);">← Back to courses</button>
+          <div class="grid-2" style="align-items:start;">
+            <div>
+              <h2 id="lessonTitle" style="margin-bottom:var(--space-2);"></h2>
+              <p id="lessonMeta" class="text-muted" style="font-size:var(--text-sm);margin-bottom:var(--space-6);"></p>
+              <div id="lessonContent" style="font-size:var(--text-base);line-height:1.7;color:var(--cv-text-secondary);"></div>
+              <div style="margin-top:var(--space-8);display:flex;gap:var(--space-3);flex-wrap:wrap;">
+                <button class="btn btn-primary" id="btnComplete">Mark Complete (+25 XP)</button>
+                <button class="btn btn-secondary" id="btnNextLesson">Next Lesson →</button>
+              </div>
+            </div>
+            <div>
+              <div id="lessonBoard" class="board-container" style="max-width:360px;"></div>
+              <p class="text-muted" style="font-size:var(--text-xs);text-align:center;margin-top:var(--space-2);">Lesson position (view only)</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initApp, showToast } from '../js/app.js';
+    import { COURSES, getCourse, getLesson } from '../js/academy/courses.js';
+    import { getUser, completeLesson } from '../js/user/profile.js';
+    import { createMiniBoard } from '../js/chess/board.js';
+
+    initApp();
+
+    const user = getUser();
+    const coursesEl = document.getElementById('coursesList');
+    const lessonSection = document.getElementById('lessonSection');
+    let currentCourse = null;
+    let currentLesson = null;
+    let lessonBoard = null;
+
+    function renderCourses() {
+      coursesEl.hidden = false;
+      lessonSection.hidden = true;
+      coursesEl.innerHTML = COURSES.map(c => {
+        const done = c.lessons.filter(l => user.lessonsCompleted.includes(l.id)).length;
+        const pct = Math.round((done / c.lessons.length) * 100);
+        return `
+          <div class="card" style="cursor:pointer;" data-course="${c.id}">
+            <span class="badge" style="margin-bottom:var(--space-3);">${c.level}</span>
+            <h3 style="margin-bottom:var(--space-2);">${c.title}</h3>
+            <p style="font-size:var(--text-sm);margin-bottom:var(--space-4);">${c.description}</p>
+            <div class="progress-bar" style="margin-bottom:var(--space-2);"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
+            <p style="font-size:var(--text-xs);color:var(--cv-text-muted);">${done}/${c.lessons.length} lessons · ${pct}%</p>
+            <div style="margin-top:var(--space-4);">
+              ${c.lessons.map((l, i) => {
+                const completed = user.lessonsCompleted.includes(l.id);
+                return `<div class="lesson-card ${completed ? 'completed' : ''}" data-course="${c.id}" data-lesson="${l.id}" style="margin-bottom:var(--space-2);">
+                  <div class="lesson-num">${completed ? '✓' : i + 1}</div>
+                  <div class="lesson-info"><h4>${l.title}</h4><p>${l.duration}</p></div>
+                </div>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      coursesEl.querySelectorAll('[data-lesson]').forEach(el => {
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openLesson(el.dataset.course, el.dataset.lesson);
+        });
+      });
+    }
+
+    function openLesson(courseId, lessonId) {
+      currentCourse = getCourse(courseId);
+      currentLesson = getLesson(courseId, lessonId);
+      if (!currentLesson) return;
+
+      coursesEl.hidden = true;
+      lessonSection.hidden = false;
+      document.getElementById('lessonTitle').textContent = currentLesson.title;
+      document.getElementById('lessonMeta').textContent = `${currentCourse.title} · ${currentLesson.duration}`;
+      document.getElementById('lessonContent').innerHTML = currentLesson.content;
+
+      const boardEl = document.getElementById('lessonBoard');
+      boardEl.innerHTML = '';
+      lessonBoard = createMiniBoard(boardEl, currentLesson.fen);
+
+      const completed = getUser().lessonsCompleted.includes(lessonId);
+      document.getElementById('btnComplete').disabled = completed;
+      document.getElementById('btnComplete').textContent = completed ? 'Completed ✓' : 'Mark Complete (+25 XP)';
+    }
+
+    document.getElementById('backToCourses').onclick = renderCourses;
+
+    document.getElementById('btnComplete').onclick = () => {
+      if (!currentLesson) return;
+      completeLesson(currentLesson.id);
+      showToast('Lesson completed! +25 XP', 'success');
+      document.getElementById('btnComplete').disabled = true;
+      document.getElementById('btnComplete').textContent = 'Completed ✓';
+    };
+
+    document.getElementById('btnNextLesson').onclick = () => {
+      if (!currentCourse || !currentLesson) return;
+      const idx = currentCourse.lessons.findIndex(l => l.id === currentLesson.id);
+      if (idx < currentCourse.lessons.length - 1) {
+        openLesson(currentCourse.id, currentCourse.lessons[idx + 1].id);
+      } else {
+        showToast('Course section complete!', 'info');
+        renderCourses();
+      }
+    };
+
+    renderCourses();
+  </script>
+</body>
+</html>

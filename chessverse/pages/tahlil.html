@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tahlil — CHESSVERSE</title>
+  <link rel="stylesheet" href="../css/tokens.css" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/layout.css" />
+  <link rel="stylesheet" href="../css/chessboard.css" />
+  <style>
+    .play-grid { display: grid; grid-template-columns: 1fr 300px; gap: 2rem; max-width: 920px; margin: 0 auto; }
+    @media (max-width: 800px) { .play-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <a href="../index.html" class="logo"><span class="logo-mark">♛</span><span>CHESSVERSE</span></a>
+      <div class="nav-links">
+        <a href="organish.html" class="nav-link">O'rganish</a>
+        <a href="oyna.html" class="nav-link">AI bilan o'ynash</a>
+        <a href="tahlil.html" class="nav-link active">Tahlil</a>
+        <a href="profil.html" class="nav-link">Profil</a>
+      </div>
+      <div class="nav-actions"><button class="mobile-btn" id="menuBtn">☰</button></div>
+    </div>
+  </nav>
+  <div class="mobile-nav" id="mobileNav">
+    <a href="tahlil.html" class="nav-link">Tahlil</a>
+    <a href="../index.html" class="nav-link">Bosh sahifa</a>
+  </div>
+  <main class="main">
+    <div class="container" style="padding:2rem 1.5rem 4rem;">
+      <div style="text-align:center;margin-bottom:2rem;">
+        <h1 style="font-size:1.85rem;">Tahlil doskasi</h1>
+      <p class="t-2" style="text-align:center;margin-bottom:1rem;font-size:.9rem">To'liq murabbiylik va xato tahlili — <a href="oyna.html" style="color:var(--emerald)">AI o'yin</a> sahifasida.</p>
+        <p class="text-2">FEN yuklang, erkin yuring, pozitsiyani o'rganing</p>
+      </div>
+      <div class="play-grid">
+        <div>
+          <div id="board"></div>
+          <div class="board-ctrls">
+            <button class="btn btn-ghost btn-sm" id="btnFlip">⇅ Aylantirish</button>
+            <button class="btn btn-ghost btn-sm" id="btnReset">↻ Boshlang'ich</button>
+          </div>
+        </div>
+        <div>
+          <div class="card-3d">
+            <label class="form-label">FEN</label>
+            <textarea class="form-input" id="fen" rows="3" style="font-family:var(--font-mono);font-size:0.75rem;"></textarea>
+            <div style="display:flex;gap:0.5rem;margin-top:0.75rem;">
+              <button class="btn btn-primary btn-sm" id="btnLoad">Yuklash</button>
+              <button class="btn btn-ghost btn-sm" id="btnCopy">Nusxa</button>
+            </div>
+          </div>
+          <div class="card-3d" style="margin-top:1rem;">
+            <div style="font-size:0.75rem;font-weight:600;color:var(--text-3);margin-bottom:0.5rem;">YURISHLAR</div>
+            <div class="move-list" id="moves"><span class="text-muted">Erkin tahlil</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <script src="../js/chess/chess.min.js"></script>
+  <script type="module">
+    import { ChessGame } from '../js/chess/game.js';
+    document.getElementById('menuBtn')?.addEventListener('click', () => document.getElementById('mobileNav').classList.toggle('open'));
+    const fenEl = document.getElementById('fen');
+    const movesEl = document.getElementById('moves');
+    const game = new ChessGame(document.getElementById('board'), {
+      mode: 'local',
+      onUpdate(s) {
+        fenEl.value = s.fen;
+        const h = s.history || [];
+        movesEl.innerHTML = h.length ? h.reduce((html, m, i) => {
+          if (i % 2 === 0) html += `<div class="move-row"><span class="move-n">${i/2+1}.</span><span>${m.san}</span><span>${h[i+1]?.san||''}</span></div>`;
+          return html;
+        }, '') : '<span class="text-muted">Erkin tahlil</span>';
+      },
+    });
+    fenEl.value = game.getFen();
+    document.getElementById('btnFlip').onclick = () => game.board.flip();
+    document.getElementById('btnReset').onclick = () => game.reset();
+    document.getElementById('btnLoad').onclick = () => {
+      try {
+        const ok = game.chess.load(fenEl.value.trim());
+        if (ok) { game.gameOver = false; game._sync(); }
+        else alert('Noto\'g\'ri FEN');
+      } catch { alert('Noto\'g\'ri FEN'); }
+    };
+    document.getElementById('btnCopy').onclick = () => navigator.clipboard?.writeText(fenEl.value);
+  </script>
+</body>
+</html>

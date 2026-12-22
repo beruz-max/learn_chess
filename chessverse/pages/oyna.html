@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI bilan o'ynash — CHESSVERSE</title>
+  <link rel="stylesheet" href="../css/tokens.css" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/layout.css" />
+  <link rel="stylesheet" href="../css/chessboard.css" />
+  <link rel="stylesheet" href="../css/wow.css" />
+  <style>
+    .pg{display:grid;grid-template-columns:1fr 310px;gap:1.75rem;align-items:start;max-width:960px;margin:0 auto}
+    @media(max-width:840px){.pg{grid-template-columns:1fr}}
+    .side{display:flex;flex-direction:column;gap:.9rem}
+    .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(6px);z-index:200;
+      display:none;align-items:center;justify-content:center;padding:1.25rem}
+    .modal-bg.open{display:flex}
+    .modal{background:var(--surface);border:1px solid var(--border-2);border-radius:var(--r-xl);padding:1.5rem;
+      max-width:360px;width:100%;box-shadow:var(--shadow);text-align:center}
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-in">
+      <a href="../index.html" class="logo"><span class="logo-m">♛</span><span>CHESSVERSE</span></a>
+      <div class="nav-l">
+        <a href="organish.html" class="nav-a" data-i18n="nav.learn">O'rganish</a>
+        <a href="oyna.html" class="nav-a on" data-i18n="nav.play">AI</a>
+        <a href="online-game.html" class="nav-a" data-i18n="nav.local">Do'stlar</a>
+        <a href="topishmoq.html" class="nav-a" data-i18n="nav.puzzles">Puzzles</a>
+        <a href="tahlil.html" class="nav-a" data-i18n="nav.lab">Lab</a>
+        <a href="profil.html" class="nav-a" data-i18n="nav.profile">Profile</a>
+      </div>
+      <div class="nav-r">
+        <select class="lang-select" id="langSelect" style="background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:.35rem .55rem;color:var(--text);font-size:.8rem"></select>
+        <a href="../index.html" class="btn btn-x btn-sm" data-i18n="nav.home">Home</a>
+        <button class="mob-btn" id="menuBtn">☰</button>
+      </div>
+    </div>
+  </nav>
+  <div class="mob" id="mobileNav">
+    <a href="organish.html" class="nav-a" data-i18n="nav.learn">O'rganish</a>
+    <a href="oyna.html" class="nav-a">AI o'yin</a>
+    <a href="online-game.html" class="nav-a" data-i18n="nav.local">Do'stlar</a>
+    <a href="topishmoq.html" class="nav-a" data-i18n="nav.puzzles">Puzzles</a>
+    <a href="tahlil.html" class="nav-a" data-i18n="nav.lab">Lab</a>
+    <a href="profil.html" class="nav-a" data-i18n="nav.profile">Profile</a>
+  </div>
+
+  <main class="main">
+    <div class="container" style="padding:1.75rem 1.25rem 3.5rem">
+      <div style="text-align:center;margin-bottom:1.5rem">
+        <h1 style="font-size:1.7rem;margin-bottom:.3rem" data-i18n="play.title">AI bilan o'ynash</h1>
+        <p class="t-2" style="font-size:.9rem" data-i18n="play.sub">Professional minimax AI</p>
+      </div>
+
+      <div class="pg">
+        <div>
+          <div id="gameError" style="display:none;background:rgba(255,70,70,.12);border:1px solid rgba(255,70,70,.35);color:#ff8a8a;padding:.75rem 1rem;border-radius:10px;margin-bottom:1rem;font-size:.85rem"></div>
+          <div id="status" class="status play" data-i18n-status>Sizning navbatingiz — Oq</div>
+          <div id="capB" class="captured" title="Olingan qora"></div>
+          <div id="board"></div>
+          <div id="capW" class="captured" title="Olingan oq"></div>
+          <div class="board-ctrls">
+            <button class="btn btn-x btn-sm" id="btnUndo" data-i18n="play.undo">↩ Orqaga</button>
+            <button class="btn btn-x btn-sm" id="btnFlip">⇅</button>
+            <button class="btn btn-x btn-sm" id="btnHint" title="Maslahat">💡</button>
+            <button class="btn btn-x btn-sm" id="btnNew" data-i18n="play.new">↻ Yangi</button>
+          </div>
+        </div>
+
+        <div class="side">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.85rem">
+              <div style="font-size:.72rem;font-weight:600;color:var(--text-3);letter-spacing:.06em" data-i18n="play.settings">SOZLAMALAR</div>
+              <span class="badge" id="planBadge">Bepul</span>
+            </div>
+            <div class="form-g">
+              <label class="form-l" data-i18n="play.diff">Qiyinlik</label>
+              <select class="form-s" id="diff">
+                <option value="beginner" data-i18n="play.beginner">🌱 Beginner</option>
+                <option value="easy" data-i18n="play.easy">😊 Easy</option>
+                <option value="intermediate" selected data-i18n="play.intermediate">⚡ Mid</option>
+                <option value="advanced" data-i18n="play.advanced">🔥 Adv</option>
+                <option value="expert" data-i18n="play.expert">💎 Expert</option>
+              </select>
+            </div>
+            <div class="form-g">
+              <label class="form-l" data-i18n="play.color">Rang</label>
+              <select class="form-s" id="color">
+                <option value="w" data-i18n="play.white">White</option>
+                <option value="b" data-i18n="play.black">Black</option>
+              </select>
+            </div>
+            <label style="display:flex;align-items:center;gap:.5rem;font-size:.85rem;color:var(--text-2);cursor:pointer;margin-bottom:.9rem">
+              <input type="checkbox" id="sound" checked /> <span data-i18n="play.sound">Ovoz</span>
+            </label>
+            <button class="btn btn-p" style="width:100%" id="btnApply" data-i18n="play.apply">Apply</button>
+          </div>
+
+          <div class="card">
+            <div style="font-size:.72rem;font-weight:600;color:var(--text-3);letter-spacing:.06em;margin-bottom:.6rem" data-i18n="play.moves">YURISHLAR</div>
+            <div class="move-list" id="moves"><span class="t-3" data-i18n="play.noMoves">Hali yo'q</span></div>
+          </div>
+
+          <div class="card" id="hintCard" style="display:none">
+            <div style="font-size:.72rem;font-weight:600;color:var(--gold);margin-bottom:.4rem">💡 MASLAHAT</div>
+            <p id="hintText" style="font-size:.85rem;font-family:var(--font-m);color:var(--text)"></p>
+          </div>
+
+          <div class="card" id="coachCard" style="display:none;border-color:rgba(240,180,40,.35)">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.55rem">
+              <div style="font-size:.72rem;font-weight:700;letter-spacing:.06em" id="coachTitle">🤖 MURABBIY</div>
+              <button class="btn btn-x btn-sm" id="btnCoachClose" style="padding:.2rem .5rem">✕</button>
+            </div>
+            <div id="coachBody" style="font-size:.85rem;line-height:1.55"></div>
+            <div style="display:flex;gap:.4rem;margin-top:.85rem;flex-wrap:wrap">
+              <button class="btn btn-x btn-sm" id="btnCoachUndo">↩ Orqaga va qayta</button>
+              <button class="btn btn-p btn-sm" id="btnShowBest">Ko'rsat best</button>
+            </div>
+          </div>
+
+          <div class="card" id="analysisCard">
+            <div style="font-size:.72rem;font-weight:600;color:var(--text-3);letter-spacing:.06em;margin-bottom:.6rem">📊 TAHLIL</div>
+            <div id="analysisBody" style="font-size:.84rem;color:var(--text-2)">
+              Yurishdan keyin avtomatik baho paydo bo'ladi.
+            </div>
+            <button class="btn btn-x btn-sm" style="width:100%;margin-top:.7rem" id="btnAnalyze">Hozirgi pozitsiyani tahlil qil</button>
+            <label style="display:flex;align-items:center;gap:.45rem;margin-top:.75rem;font-size:.8rem;color:var(--text-2);cursor:pointer">
+              <input type="checkbox" id="coachToggle" checked />
+              Xatolarda murabbiylik
+            </label>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal-bg" id="promoModal">
+    <div class="modal">
+      <h3 style="margin-bottom:1rem;font-size:1.1rem" data-i18n="play.promo">Promo</h3>
+      <div class="promo" id="promoChoices"></div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="endModal">
+    <div class="modal">
+      <h3 id="endTitle" style="margin-bottom:.5rem">O'yin tugadi</h3>
+      <p id="endText" class="t-2" style="font-size:.9rem;margin-bottom:1.25rem"></p>
+      <button class="btn btn-p" style="width:100%" id="btnAgain" data-i18n="play.again">Again</button>
+    </div>
+  </div>
+
+  <script src="../js/chess/chess.min.js"></script>
+  <script>
+    // CDN fallback if local failed
+    if (typeof Chess === 'undefined') {
+      document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"><\/script>');
+    }
+  </script>
+  <script type="module">
+    import { ChessGame } from '../js/chess/game.js';
+    import { getEngineMove } from '../js/chess/engine.js';
+    import { severityColor } from '../js/chess/coach.js';
+    import { setupNav, toast, recordGame, getUser, saveUser, playSound } from '../js/util.js';
+    import { getPlan, canUseDifficulty, track } from '../js/product.js';
+    import { celebrateWin, confetti, flashSquare, screenFlash, showVictoryCinematic } from '../js/wow.js';
+    import { initI18n, t, getLang } from '../js/i18n.js';
+    import { pieceHTML } from '../js/chess/pieces.js';
+
+    setupNav();
+    initI18n();
+    track('play_page');
+    const planBadge = document.getElementById('planBadge');
+    if (planBadge) {
+      planBadge.textContent = getPlan() === 'pro' ? t('play.pro') : t('play.free');
+      if (getPlan() === 'pro') planBadge.classList.add('badge-g');
+    }
+    const u = getUser();
+    document.getElementById('sound').checked = u.sound !== false;
+
+    const statusEl = document.getElementById('status');
+    const movesEl = document.getElementById('moves');
+    const capW = document.getElementById('capW');
+    const capB = document.getElementById('capB');
+    const hintCard = document.getElementById('hintCard');
+
+    function renderCap(el, codes) {
+      el.innerHTML = (codes || []).map(c => `<span class="cp">${pieceHTML(c)}</span>`).join('');
+    }
+
+    let game;
+    let playerColor = 'w';
+    try {
+      if (typeof Chess === 'undefined') {
+        throw new Error('chess.js yuklanmadi. `npx serve .` bilan oching (file:// ishlamaydi).');
+      }
+      game = new ChessGame(document.getElementById('board'), {
+      mode: 'computer',
+      playerColor,
+      difficulty: 'intermediate',
+      onCoach(report) {
+        const card = document.getElementById('coachCard');
+        const body = document.getElementById('coachBody');
+        const title = document.getElementById('coachTitle');
+        if (!report) {
+          // good move - light feedback in analysis
+          const ab = document.getElementById('analysisBody');
+          if (ab) ab.innerHTML = '<span style="color:var(--emerald)">✓ Yaxshi yurish</span>';
+          return;
+        }
+        if (!document.getElementById('coachToggle')?.checked) return;
+        const color = severityColor(report.severity);
+        title.textContent = '🤖 ' + (report.tips?.[0]?.text || 'Murabbiy');
+        title.style.color = color;
+        body.innerHTML = report.tips.map(tip => {
+          if (tip.type === 'title') return '';
+          if (tip.type === 'best') return `<div style="margin-top:.4rem;padding:.45rem .6rem;background:rgba(0,224,168,.1);border-radius:8px;color:var(--emerald);font-family:var(--font-m)"><strong>${tip.text}</strong></div>`;
+          if (tip.type === 'suggest') return `<div style="margin:.35rem 0">${tip.text}</div>`;
+          if (tip.type === 'warn') return `<div style="color:var(--danger);margin:.3rem 0">${tip.text}</div>`;
+          return `<div class="t-2" style="margin:.25rem 0">${tip.text}</div>`;
+        }).join('');
+        card.style.display = 'block';
+        card.style.borderColor = color;
+        game._lastCoach = report;
+        // also fill analysis
+        const ab = document.getElementById('analysisBody');
+        if (ab) {
+          ab.innerHTML = `<div style="color:${color};font-weight:600">${report.tips?.[0]?.text || report.severity}</div>
+            <div style="margin-top:.35rem">Siz: <code>${report.played}</code></div>
+            <div>Best: <code style="color:var(--emerald)">${report.best || '—'}</code></div>
+            <div class="t-3" style="margin-top:.3rem;font-size:.78rem">Δ −${report.drop}</div>`;
+        }
+      },
+      onPromotion(color, done) {
+        const modal = document.getElementById('promoModal');
+        const box = document.getElementById('promoChoices');
+        const pieces = ['q','r','b','n'];
+        box.innerHTML = pieces.map(p => {
+          const code = color + p.toUpperCase();
+          return `<button data-p="${p}">${pieceHTML(code)}</button>`;
+        }).join('');
+        modal.classList.add('open');
+        box.onclick = (e) => {
+          const btn = e.target.closest('button');
+          if (!btn) return;
+          modal.classList.remove('open');
+          done(btn.dataset.p);
+        };
+      },
+      onUpdate(state) {
+        if (state.thinking) {
+          statusEl.innerHTML = t('play.thinking') + ' <span class="think-dots"><span></span><span></span><span></span></span>';
+          statusEl.className = 'status think';
+        } else if (state.gameOver) {
+          statusEl.textContent = t('play.over') + ' — ' + state.result;
+          statusEl.className = 'status over';
+        } else if (state.inCheck) {
+          statusEl.textContent = t('play.check') + ' — ' + (state.turn === 'w' ? t('play.white') : t('play.black'));
+          statusEl.className = 'status check';
+          if (!state.thinking) screenFlash('rgba(255,70,70,0.1)');
+        } else {
+          const you = playerColor === state.turn;
+          statusEl.textContent = (you ? t('play.yourTurn') : t('play.aiTurn')) + ' — ' + (state.turn === 'w' ? t('play.white') : t('play.black'));
+          statusEl.className = 'status play';
+        }
+        const h = state.history || [];
+        if (!h.length) movesEl.innerHTML = '<span class="t-3" data-i18n="play.noMoves">' + t('play.noMoves') + '</span>';
+        else {
+          let html = '';
+          for (let i = 0; i < h.length; i += 2) {
+            html += `<div class="move-row"><span class="move-n">${i/2+1}.</span><span>${h[i]?.san||''}</span><span>${h[i+1]?.san||''}</span></div>`;
+          }
+          movesEl.innerHTML = html;
+          movesEl.scrollTop = movesEl.scrollHeight;
+        }
+        renderCap(capW, state.captured?.w);
+        renderCap(capB, state.captured?.b);
+        if (state.history?.length) {
+          const last = state.history[state.history.length - 1];
+          if (last) {
+            flashSquare(document.getElementById('board'), last.to);
+          }
+        }
+      },
+      onGameOver({ result, reason }) {
+        const titles = {
+          '1-0': playerColor === 'w' ? t('play.win') : t('play.aiWin'),
+          '0-1': playerColor === 'b' ? t('play.win') : t('play.aiWin'),
+          '1/2-1/2': t('play.draw'),
+        };
+        const reasons = { checkmate: 'Mat', stalemate: 'Pat', repetition: 'Takrorlash', material: 'Material yetarli emas', draw: 'Durang' };
+        document.getElementById('endTitle').textContent = titles[result] || 'O\'yin tugadi';
+        document.getElementById('endText').textContent = reasons[reason] || reason;
+        document.getElementById('endModal').classList.add('open');
+        // Upgrade modal to victory style on win
+        const modalBox = document.querySelector('#endModal .modal');
+        const youWin = (result === '1-0' && playerColor === 'w') || (result === '0-1' && playerColor === 'b');
+        if (modalBox) {
+          modalBox.className = youWin ? 'victory-modal' : 'modal';
+          if (youWin) {
+            document.getElementById('endTitle').innerHTML = '<div class="victory-icon">👑</div>' + (titles[result] || '');
+            celebrateWin();
+            showVictoryCinematic(titles[result] || 'G’alaba');
+          }
+        }
+        recordGame(result, playerColor);
+        toast(titles[result] || 'Tugadi', result === '1/2-1/2' ? 'info' : 'ok');
+      },
+    });
+    } catch (err) {
+      console.error(err);
+      const box = document.getElementById('gameError');
+      if (box) {
+        box.style.display = 'block';
+        box.textContent = 'O\'yin ishga tushmadi: ' + (err && err.message ? err.message : err);
+      }
+      alert('O\'yin ishga tushmadi: ' + (err && err.message ? err.message : err));
+    }
+
+    document.getElementById('btnUndo').onclick = () => {
+      if (!game) return;
+      game.undo();
+      document.getElementById('endModal').classList.remove('open');
+      hintCard.style.display = 'none';
+    };
+    document.getElementById('btnFlip').onclick = () => game && game.board.flip();
+    document.getElementById('btnNew').onclick = () => {
+      if (!game) return;
+      game.reset();
+      document.getElementById('endModal').classList.remove('open');
+      hintCard.style.display = 'none';
+      toast('Yangi o\'yin', 'info');
+    };
+    document.getElementById('btnAgain').onclick = () => {
+      if (!game) return;
+      game.reset();
+      document.getElementById('endModal').classList.remove('open');
+    };
+    document.getElementById('btnApply').onclick = () => {
+      const d = document.getElementById('diff').value;
+      if (!canUseDifficulty(d)) {
+        toast(t('play.needPro'), 'info');
+        track('paywall_difficulty', { d });
+        setTimeout(() => location.href = 'narxlar.html', 700);
+        return;
+      }
+      game.setDifficulty(d);
+      playerColor = document.getElementById('color').value;
+      game.setPlayerColor(playerColor);
+      const uu = getUser();
+      uu.sound = document.getElementById('sound').checked;
+      saveUser(uu);
+      game.reset();
+      document.getElementById('endModal').classList.remove('open');
+      hintCard.style.display = 'none';
+      toast('Sozlamalar qo\'llandi', 'ok');
+    };
+    document.getElementById('btnHint').onclick = async () => {
+      if (game.gameOver || game.thinking) return;
+      if (game.chess.turn() !== game.opts.playerColor) {
+        toast('Hozir AI navbati', 'info');
+        return;
+      }
+      toast('Maslahat hisoblanmoqda…', 'info');
+      const best = await getEngineMove(game.chess, 'advanced');
+      if (best) {
+        document.getElementById('hintText').textContent = best.slice(0, 2) + ' → ' + best.slice(2, 4) + (best[4] ? ' (=' + best[4].toUpperCase() + ')' : '');
+        hintCard.style.display = 'block';
+      }
+    };
+    
+    document.getElementById('btnCoachClose')?.addEventListener('click', () => {
+      document.getElementById('coachCard').style.display = 'none';
+    });
+    document.getElementById('btnCoachUndo')?.addEventListener('click', () => {
+      if (!game) return;
+      game.undo();
+      document.getElementById('coachCard').style.display = 'none';
+      toast(t('play.undo') || 'Orqaga', 'info');
+    });
+    document.getElementById('btnShowBest')?.addEventListener('click', () => {
+      if (!game || !game._lastCoach?.bestUci) return;
+      const u = game._lastCoach.bestUci;
+      const boardRoot = document.getElementById('board');
+      // highlight from-to
+      const from = u.slice(0,2), to = u.slice(2,4);
+      boardRoot.querySelectorAll('.sq').forEach(s => s.classList.remove('selected','legal'));
+      boardRoot.querySelector(`[data-sq="${from}"]`)?.classList.add('selected');
+      boardRoot.querySelector(`[data-sq="${to}"]`)?.classList.add('legal');
+      toast((game._lastCoach.best || u), 'ok');
+    });
+    document.getElementById('btnAnalyze')?.addEventListener('click', () => {
+      if (!game) return;
+      const a = game.analyzeNow();
+      const ab = document.getElementById('analysisBody');
+      if (!a || !ab) return;
+      const label = a.score > 80 ? 'Sizda ustunlik' : a.score < -80 ? 'AI ustun' : 'Teng pozitsiya';
+      const col = a.score > 80 ? 'var(--emerald)' : a.score < -80 ? 'var(--danger)' : 'var(--gold)';
+      ab.innerHTML = `<div style="color:${col};font-weight:600">${label}</div>
+        <div style="margin-top:.4rem">Baho: <code>${a.score > 0 ? '+' : ''}${a.score}</code></div>
+        <div>Eng yaxshi: <code style="color:var(--emerald)">${a.bestSan || a.bestUci || '—'}</code></div>
+        <div class="t-3" style="margin-top:.3rem">${a.moveCount} yuridik yurish</div>`;
+    });
+    document.getElementById('coachToggle')?.addEventListener('change', (e) => {
+      if (game) game.opts.coachEnabled = e.target.checked;
+    });
+
+    document.getElementById('sound').onchange = (e) => {
+      const uu = getUser();
+      uu.sound = e.target.checked;
+      saveUser(uu);
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>O'rganish — CHESSVERSE</title>
+  <link rel="stylesheet" href="../css/tokens.css" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/layout.css" />
+  <link rel="stylesheet" href="../css/chessboard.css" />
+  <style>
+    .learn-grid { display: grid; grid-template-columns: 280px 1fr; gap: 2rem; }
+    @media (max-width: 800px) { .learn-grid { grid-template-columns: 1fr; } }
+    .lesson-item {
+      display: flex; align-items: center; gap: 0.75rem;
+      padding: 0.7rem 0.85rem; border-radius: var(--r-md);
+      cursor: pointer; transition: all 0.2s;
+      border: 1px solid transparent;
+      margin-bottom: 0.35rem;
+    }
+    .lesson-item:hover { background: rgba(255,255,255,0.04); }
+    .lesson-item.active { background: rgba(0,212,160,0.1); border-color: rgba(0,212,160,0.25); color: var(--emerald); }
+    .lesson-item.done .num { background: rgba(0,212,160,0.2); color: var(--emerald); }
+    .num {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: var(--surface-2); display: grid; place-items: center;
+      font-size: 0.8rem; font-weight: 700; flex-shrink: 0;
+    }
+    .lesson-body h2 { font-size: 1.5rem; margin-bottom: 0.5rem; }
+    .lesson-video{position:relative;aspect-ratio:16/9;border:1px solid var(--border-2);border-radius:16px;overflow:hidden;margin:.85rem 0 1.1rem;background:#050807;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+    .lesson-video iframe{width:100%;height:100%;border:0}
+    .youtube-card{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:1.5rem;background:radial-gradient(circle at 50% 40%,rgba(255,70,70,.16),transparent 28%),linear-gradient(135deg,#090d0c,#111815)}
+    .youtube-play{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;margin:0 auto .8rem;background:#ff0033;color:#fff;font-size:1.55rem;box-shadow:0 15px 40px rgba(255,0,51,.28);transition:.25s var(--ease)}
+    .youtube-card:hover .youtube-play{transform:scale(1.08)}
+    .video-chip{display:inline-flex;align-items:center;gap:.35rem;padding:.25rem .65rem;border-radius:999px;background:rgba(0,224,168,.1);border:1px solid rgba(0,224,168,.24);color:var(--emerald);font-size:.72rem;font-weight:700}
+    .lesson-body .meta { font-size: 0.8rem; color: var(--text-3); margin-bottom: 1.25rem; }
+    .lesson-body .content { color: var(--text-2); font-size: 0.95rem; line-height: 1.75; }
+    .lesson-body .content p { margin-bottom: 0.9rem; }
+    .lesson-body .content ul, .lesson-body .content ol { margin: 0.5rem 0 1rem 1.25rem; list-style: disc; }
+    .lesson-body .content li { margin-bottom: 0.35rem; }
+    .lesson-body .content strong { color: var(--text); }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <a href="../index.html" class="logo"><span class="logo-mark">♛</span><span>CHESSVERSE</span></a>
+      <div class="nav-links">
+        <a href="organish.html" class="nav-link active">O'rganish</a>
+        <a href="oyna.html" class="nav-link">AI bilan o'ynash</a>
+        <a href="topishmoq.html" class="nav-link">Topishmoqlar</a>
+        <a href="tahlil.html" class="nav-link">Tahlil</a>
+        <a href="profil.html" class="nav-link">Profil</a>
+      </div>
+      <div class="nav-actions">
+        <button class="mobile-btn" id="menuBtn">☰</button>
+      </div>
+    </div>
+  </nav>
+  <div class="mob" id="mobileNav">
+    <a href="organish.html" class="nav-link">O'rganish</a>
+    <a href="oyna.html" class="nav-link">AI bilan o'ynash</a>
+    <a href="topishmoq.html" class="nav-link">Topishmoqlar</a>
+    <a href="profil.html" class="nav-link">Profil</a>
+  </div>
+
+  <main class="main">
+    <div class="container" style="padding:2rem 1.5rem 4rem;">
+      <h1 style="font-size:1.85rem;margin-bottom:0.4rem;">Shaxmat akademiyasi</h1>
+      <p class="text-2" style="margin-bottom:2rem;">Boshlang'ichdan strategiyagacha — haqiqiy darslar va doska misollari</p>
+
+      <div class="learn-grid">
+        <div class="card-3d" id="lessonList" style="padding:1rem;"></div>
+        <div>
+          <div class="card-3d lesson-body" id="lessonView">
+            <p class="text-muted">Chapdan darsni tanlang</p>
+          </div>
+          <div id="lessonBoard" style="margin-top:1.25rem;max-width:340px;"></div>
+          <div style="margin-top:1rem;display:flex;gap:0.5rem;flex-wrap:wrap;">
+            <button class="btn btn-primary" id="btnDone">Darsni tugatish (+25 XP)</button>
+            <button class="btn btn-ghost" id="btnNext">Keyingi dars →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { miniBoard } from '../js/chess/board.js';
+
+    document.getElementById('menuBtn')?.addEventListener('click', () => {
+      document.getElementById('mobileNav').classList.toggle('open');
+    });
+
+    const LESSONS = [
+      {
+        id: 'l1', title: 'Shaxmat doskasi', time: '5 daqiqa',
+        fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+        html: `<p>Shaxmat doskasi <strong>8×8</strong> katakdan iborat. Vertikal ustunlar <strong>a–h</strong>, gorizontal qatorlar <strong>1–8</strong>.</p>
+        <p>Har bir o'yinchi 16 ta figura bilan boshlaydi: shoh, vazir, 2 ruh, 2 fil, 2 ot, 8 piyoda. <strong>Oq</strong> har doim birinchi yuradi.</p>
+        <p><strong>Muhim:</strong> Markazni (e4, d4, e5, d5) erta nazorat qiling — figuralar markazda ko'proq harakatga ega.</p>`
+      },
+      {
+        id: 'l2', title: 'Shoh qanday yuradi', time: '5 daqiqa',
+        fen: '8/8/8/8/8/8/4K3/8 w - - 0 1',
+        html: `<p><strong>Shoh</strong> har qanday yo'nalishda <em>bitta</em> katak yuradi: gorizontal, vertikal yoki diagonal.</p>
+        <p>Shoh hech qachon shax ostidagi katakka yura olmaydi. Agar shohingiz hujum ostida bo'lsa, darhol shaxdan chiqishingiz kerak.</p>
+        <p>Odatda o'yin boshida castling qilib shohni xavfsiz joyga olib chiqishadi.</p>`
+      },
+      {
+        id: 'l3', title: 'Vazir', time: '5 daqiqa',
+        fen: '8/8/8/8/8/8/8/3Q4 w - - 0 1',
+        html: `<p><strong>Vazir</strong> eng kuchli figura. U ruh va fil yurishlarini birlashtiradi: istalgan yo'nalishda istalgancha katak.</p>
+        <p>Vazir juda qimmatli — uni erta ochiq maydonga chiqarib, zaif figuralar bilan ta'qib qildirib qo'ymang.</p>`
+      },
+      {
+        id: 'l4', title: 'Ruh, fil va ot', time: '5 daqiqa',
+        fen: '8/8/8/3N4/8/8/8/R3B3 w - - 0 1',
+        html: `<p><strong>Ruh:</strong> gorizontal va vertikal bo'ylab istalgancha. Ochiq ustunlarda kuchli.</p>
+        <p><strong>Fil:</strong> faqat diagonal. Har bir fil butun o'yin davomida bir xil rang katakda qoladi.</p>
+        <p><strong>Ot:</strong> «L» shaklida yuradi (2+1). Boshqa figuralardan farqli o'laroq, ustidan sakray oladi.</p>`
+      },
+      {
+        id: 'l5', title: 'Piyoda va oshirish', time: '5 daqiqa',
+        fen: '8/4P3/8/8/8/8/8/8 w - - 0 1',
+        html: `<p>Piyoda oldinga <strong>bitta</strong> katak yuradi (boshlang'ich pozitsiyadan ikkita mumkin). Urish faqat <strong>diagonal</strong> oldinga.</p>
+        <p>Oxirgi qatorga yetganda piyoda <strong>oshiriladi</strong> — odatda vazirga, lekin ruh, fil yoki ot ham tanlash mumkin.</p>
+        <p><strong>En passant:</strong> raqib piyodasi ikki katak sakrab yoningizga tushsa, keyingi yurishda uni «o'tib ketishda» urishingiz mumkin.</p>`
+      },
+      {
+        id: 'l6', title: 'Castling (rokirovka)', time: '5 daqiqa',
+        fen: 'r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R3K2R w KQkq - 0 1',
+        html: `<p>Castling — shoh va ruhning maxsus birgalikdagi yurishi. Shohni xavfsizlikka olib chiqadi va ruhni faollashtiradi.</p>
+        <ul>
+          <li>Shoh ham, tanlangan ruh ham hali yurmagan bo'lishi kerak</li>
+          <li>Ular orasida figura bo'lmasligi kerak</li>
+          <li>Shoh shax ostida bo'lmasligi kerak</li>
+          <li>Shoh o'tadigan yoki tushadigan katak hujum ostida bo'lmasligi kerak</li>
+        </ul>
+        <p>Qisqa tomon (O-O) va uzun tomon (O-O-O) bor.</p>`
+      },
+      {
+        id: 'l7', title: 'Shax, mat va pat', time: '5 daqiqa',
+        fen: '7k/5Q2/6K1/8/8/8/8/8 w - - 0 1',
+        html: `<p><strong>Shax:</strong> shoh hujum ostida. Keyingi yurishda shaxdan chiqish shart.</p>
+        <p><strong>Mat:</strong> shoh shax ostida va undan chiqishning hech qanday yo'li yo'q. O'yin tugaydi — mat qo'ygan tomon yutadi.</p>
+        <p><strong>Pat:</strong> yurish navbati kelgan tomonda hech qanday qonuniy yurish yo'q, lekin shoh shax ostida <em>emas</em>. Bu — durang.</p>
+        <p>Boshqa duranglar: uch marta takrorlash, 50 yurish qoidasi, yetarli material yo'qligi.</p>`
+      },
+      {
+        id: 'l8', title: 'Ochilish tamoyillari', time: '5 daqiqa',
+        fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2',
+        html: `<p>Ochilishning uch oltin qoidasi:</p>
+        <ol>
+          <li><strong>Markazni nazorat qiling</strong> — piyoda va figuralar bilan</li>
+          <li><strong>Figuralarni rivojlantiring</strong> — otlar va fillarni markazga yaqin chiqaring</li>
+          <li><strong>Erta castling qiling</strong> — shohni himoya qiling</li>
+        </ol>
+        <p>Bir figurani ochilishda ikki marta yuritishdan saqlaning (aniq sabab bo'lmasa). Vazirni juda erta chiqarmang.</p>`
+      },
+    ];
+
+    let idx = 0;
+    let board = null;
+    const done = new Set(JSON.parse(localStorage.getItem('cv_lessons') || '[]'));
+
+    function renderList() {
+      document.getElementById('lessonList').innerHTML = LESSONS.map((l, i) => `
+        <div class="lesson-item ${i === idx ? 'active' : ''} ${done.has(l.id) ? 'done' : ''}" data-i="${i}">
+          <div class="num">${done.has(l.id) ? '✓' : i + 1}</div>
+          <div>
+            <div style="font-weight:600;font-size:0.9rem;">${l.title}</div>
+            <div style="font-size:0.75rem;color:var(--text-3);">5 daqiqa</div>
+          </div>
+        </div>
+      `).join('');
+      document.querySelectorAll('.lesson-item').forEach(el => {
+        el.onclick = () => { idx = +el.dataset.i; show(); };
+      });
+    }
+
+    function show() {
+      const l = LESSONS[idx];
+      document.getElementById('lessonView').innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem"><h2>${l.title}</h2><span class="video-chip">▶ 5:00 video</span></div>
+        <div class="meta">${l.time} · Dars ${idx + 1}/${LESSONS.length}</div>
+        <div class="lesson-video">
+          <a class="youtube-card" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query=${encodeURIComponent(l.title + ' chess lesson beginners')}">
+            <div><div class="youtube-play">▶</div><strong>YouTube'da 5 daqiqalik darsni ochish</strong><div style="font-size:.78rem;color:var(--text-3);margin-top:.25rem">${l.title} · CHESSVERSE o‘quv topilmasi</div></div>
+          </a>
+        </div>
+        <div class="content">${l.html}</div>
+      `;
+      const boardEl = document.getElementById('lessonBoard');
+      boardEl.innerHTML = '';
+      board = miniBoard(boardEl, l.fen);
+      document.getElementById('btnDone').disabled = done.has(l.id);
+      document.getElementById('btnDone').textContent = done.has(l.id) ? 'Bajarilgan ✓' : 'Darsni tugatish (+25 XP)';
+      renderList();
+    }
+
+    document.getElementById('btnDone').onclick = () => {
+      const l = LESSONS[idx];
+      if (done.has(l.id)) return;
+      done.add(l.id);
+      localStorage.setItem('cv_lessons', JSON.stringify([...done]));
+      try {
+        const u = JSON.parse(localStorage.getItem('cv_user') || '{}');
+        u.xp = (u.xp || 0) + 25;
+        localStorage.setItem('cv_user', JSON.stringify(u));
+      } catch(_) {}
+      show();
+    };
+
+    document.getElementById('btnNext').onclick = () => {
+      idx = Math.min(LESSONS.length - 1, idx + 1);
+      show();
+    };
+
+    show();
+  </script>
+</body>
+</html>

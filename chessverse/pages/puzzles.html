@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Puzzle Center — CHESSVERSE</title>
+  <link rel="stylesheet" href="../css/tokens.css" />
+  <link rel="stylesheet" href="../css/reset.css" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/layout.css" />
+  <link rel="stylesheet" href="../css/components.css" />
+  <link rel="stylesheet" href="../css/chessboard.css" />
+  <link rel="stylesheet" href="../css/animations.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+  <style>
+    .puzzle-layout {
+      display: grid;
+      grid-template-columns: 1fr 300px;
+      gap: var(--space-8);
+      max-width: 960px;
+      margin-inline: auto;
+    }
+    @media (max-width: 800px) { .puzzle-layout { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <a href="../index.html" class="logo"><span class="logo-icon">♛</span><span>CHESSVERSE</span></a>
+      <div class="nav-links">
+        <a href="academy.html" class="nav-link">Academy</a>
+        <a href="arena.html" class="nav-link">Arena</a>
+        <a href="chess-lab.html" class="nav-link">Chess Lab</a>
+        <a href="puzzles.html" class="nav-link active">Puzzles</a>
+        <a href="profile.html" class="nav-link">Profile</a>
+      </div>
+      <div class="nav-actions">
+        <select class="lang-select" id="langSelect"><option value="en">EN</option><option value="uz">UZ</option><option value="ru">RU</option></select>
+        <button class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main-content">
+    <div class="container" style="padding-top:var(--space-8);padding-bottom:var(--space-16);">
+      <div style="text-align:center;margin-bottom:var(--space-8);">
+        <h1 style="font-size:var(--text-3xl);">Puzzle Center</h1>
+        <p style="color:var(--cv-text-secondary);">Train tactics · Build streaks · Climb your puzzle rating</p>
+        <div style="margin-top:var(--space-3);">
+          <span class="badge" id="streakBadge">🔥 Streak: 0</span>
+          <span class="badge badge-gold" id="puzzleRatingBadge" style="margin-left:var(--space-2);">Rating: 1000</span>
+        </div>
+      </div>
+
+      <div class="puzzle-layout">
+        <div>
+          <div id="puzzleStatus" class="game-status playing">Find the best move</div>
+          <div id="board" class="board-container"></div>
+          <div class="board-controls">
+            <button class="btn btn-secondary btn-sm" id="btnHint">💡 Hint</button>
+            <button class="btn btn-secondary btn-sm" id="btnSolution">Reveal</button>
+            <button class="btn btn-primary btn-sm" id="btnNext">Next Puzzle →</button>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:var(--space-4);">
+            <h4 id="puzzleTitle" style="font-family:var(--font-body);margin-bottom:var(--space-2);">Puzzle</h4>
+            <p id="puzzleCategory" class="text-muted" style="font-size:var(--text-sm);margin-bottom:var(--space-3);"></p>
+            <p id="puzzleHint" style="font-size:var(--text-sm);display:none;color:var(--cv-gold);"></p>
+            <p id="puzzleFeedback" style="font-size:var(--text-sm);margin-top:var(--space-3);"></p>
+          </div>
+          <div class="card">
+            <h4 style="font-family:var(--font-body);margin-bottom:var(--space-3);font-size:var(--text-sm);">Categories</h4>
+            <div id="categoryList" style="display:flex;flex-wrap:wrap;gap:var(--space-2);"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+  <script type="module">
+    import { initApp, showToast } from '../js/app.js';
+    import { ChessBoard } from '../js/chess/board.js';
+    import { PUZZLES, CATEGORIES, getDailyPuzzle } from '../js/chess/puzzles.js';
+    import { getUser, recordPuzzleSolved } from '../js/user/profile.js';
+
+    initApp();
+
+    const user = getUser();
+    document.getElementById('streakBadge').textContent = `🔥 Streak: ${user.puzzleStreak || 0}`;
+    document.getElementById('puzzleRatingBadge').textContent = `Rating: ${user.puzzleRating || 1000}`;
+
+    let puzzleIndex = 0;
+    let current = null;
+    let solved = false;
+    let chess = null;
+
+    const board = new ChessBoard(document.getElementById('board'), {
+      interactive: true,
+      onSelect: (sq) => {
+        if (solved || !chess) return;
+        const moves = chess.moves({ square: sq, verbose: true });
+        board.setLegalMoves(moves);
+      },
+      onMove: ({ from, to }) => {
+        if (solved || !chess) return false;
+        const moves = chess.moves({ square: from, verbose: true });
+        const match = moves.find(m => m.to === to);
+        if (!match) return false;
+
+        // Try the move
+        const san = match.san;
+        const uci = from + to + (match.promotion || '');
+        const solutions = current.solution.map(s => s.toLowerCase().replace(/[+#]/g, ''));
+
+        const ok = solutions.some(s => {
+          if (s.length === 4 || s.length === 5) return s === uci.toLowerCase() || s === (from + to).toLowerCase();
+          return san.toLowerCase().replace(/[+#]/g, '') === s || san.toLowerCase() === s;
+        });
+
+        chess.move(match);
+        board.setPosition(chess.fen());
+        board.setLastMove(from, to);
+
+        if (ok) {
+          solved = true;
+          document.getElementById('puzzleFeedback').innerHTML = '<span style="color:var(--cv-emerald);font-weight:600;">✓ Correct!</span>';
+          document.getElementById('puzzleStatus').textContent = 'Solved!';
+          document.getElementById('puzzleStatus').className = 'game-status over';
+          recordPuzzleSolved(true);
+          const u = getUser();
+          document.getElementById('streakBadge').textContent = `🔥 Streak: ${u.puzzleStreak}`;
+          document.getElementById('puzzleRatingBadge').textContent = `Rating: ${u.puzzleRating}`;
+          showToast('Puzzle solved! +15 XP', 'success');
+        } else {
+          document.getElementById('puzzleFeedback').innerHTML = '<span style="color:var(--cv-danger);">✗ Not the best move. Try again or use a hint.</span>';
+          // Undo wrong move
+          setTimeout(() => {
+            chess.undo();
+            board.setPosition(chess.fen());
+            board.clearSelection();
+          }, 600);
+          recordPuzzleSolved(false);
+        }
+        return true;
+      },
+    });
+
+    function loadPuzzle(p) {
+      current = p;
+      solved = false;
+      chess = new Chess(p.fen);
+      board.setPosition(p.fen);
+      board.setOrientation(p.side === 'b' ? 'black' : 'white');
+      board.clearSelection();
+      document.getElementById('puzzleTitle').textContent = p.title;
+      document.getElementById('puzzleCategory').textContent = CATEGORIES.find(c => c.id === p.category)?.name || p.category;
+      document.getElementById('puzzleHint').style.display = 'none';
+      document.getElementById('puzzleHint').textContent = p.hint;
+      document.getElementById('puzzleFeedback').textContent = '';
+      document.getElementById('puzzleStatus').textContent = (p.side === 'w' ? 'White' : 'Black') + ' to move — find the best move';
+      document.getElementById('puzzleStatus').className = 'game-status playing';
+    }
+
+    function nextPuzzle() {
+      puzzleIndex = (puzzleIndex + 1) % PUZZLES.length;
+      loadPuzzle(PUZZLES[puzzleIndex]);
+    }
+
+    document.getElementById('btnHint').onclick = () => {
+      document.getElementById('puzzleHint').style.display = 'block';
+    };
+    document.getElementById('btnSolution').onclick = () => {
+      if (!current) return;
+      document.getElementById('puzzleFeedback').textContent = 'Solution: ' + current.solution.join(' or ');
+      solved = true;
+    };
+    document.getElementById('btnNext').onclick = nextPuzzle;
+
+    // Categories
+    document.getElementById('categoryList').innerHTML = CATEGORIES.map(c =>
+      `<button class="btn btn-secondary btn-sm" data-cat="${c.id}">${c.name}</button>`
+    ).join('');
+    document.getElementById('categoryList').addEventListener('click', (e) => {
+      const cat = e.target.dataset.cat;
+      if (!cat) return;
+      const list = PUZZLES.filter(p => p.category === cat);
+      if (list.length) {
+        puzzleIndex = PUZZLES.indexOf(list[0]);
+        loadPuzzle(list[0]);
+      }
+    });
+
+    // Start with daily
+    const daily = getDailyPuzzle();
+    puzzleIndex = PUZZLES.indexOf(daily);
+    loadPuzzle(daily);
+  </script>
+</body>
+</html>

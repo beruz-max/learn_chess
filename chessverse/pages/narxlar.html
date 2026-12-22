@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="CHESSVERSE tariflar — Bepul va Pro" />
+  <title>Narxlar — CHESSVERSE</title>
+  <link rel="stylesheet" href="../css/tokens.css" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/layout.css" />
+  <style>
+    .plans{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;max-width:780px;margin:0 auto}
+    @media(max-width:700px){.plans{grid-template-columns:1fr}}
+    .plan{padding:1.75rem;border-radius:var(--r-xl);border:1px solid var(--border);background:var(--glass);
+      backdrop-filter:blur(20px);box-shadow:var(--card);position:relative;overflow:hidden}
+    .plan.pro{border-color:rgba(0,224,168,.35);box-shadow:var(--card),0 0 40px rgba(0,224,168,.08)}
+    .plan.pro::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--emerald),var(--gold))}
+    .price{font-family:var(--font-d);font-size:2.2rem;margin:.5rem 0 .25rem}
+    .price small{font-size:.9rem;color:var(--text-3);font-family:var(--font);font-weight:500}
+    .feat{display:flex;align-items:flex-start;gap:.55rem;font-size:.88rem;color:var(--text-2);padding:.35rem 0}
+    .feat::before{content:'✓';color:var(--emerald);font-weight:700}
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-in">
+      <a href="../index.html" class="logo"><span class="logo-m">♛</span><span>CHESSVERSE</span></a>
+      <div class="nav-l">
+        <a href="organish.html" class="nav-a">O'rganish</a>
+        <a href="oyna.html" class="nav-a">AI o'yin</a>
+        <a href="narxlar.html" class="nav-a on">Narxlar</a>
+        <a href="profil.html" class="nav-a">Profil</a>
+      </div>
+      <div class="nav-r">
+        <select class="lang-select" id="langSelect" style="background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:.35rem .55rem;color:var(--text);font-size:.8rem"></select><button class="mob-btn" id="menuBtn">☰</button></div>
+    </div>
+  </nav>
+  <div class="mob" id="mobileNav">
+    <a href="narxlar.html" class="nav-a">Narxlar</a>
+    <a href="oyna.html" class="nav-a">AI o'yin</a>
+    <a href="../index.html" class="nav-a">Bosh sahifa</a>
+  </div>
+  <main class="main">
+    <div class="container" style="padding:2.5rem 1.25rem 4rem">
+      <div style="text-align:center;margin-bottom:2.5rem">
+        <div class="badge" style="margin-bottom:.75rem">Startup MVP · Freemium</div>
+        <h1 style="font-size:clamp(1.6rem,3vw,2.2rem);margin-bottom:.5rem" data-i18n="pricing.title">Tariflar</h1>
+        <p class="t-2" style="max-width:420px;margin-inline:auto">Bepul boshlang. Kerak bo'lganda Pro ga o'ting. To'lov backend keyingi bosqichda ulanadi.</p>
+      </div>
+      <div class="plans">
+        <div class="plan">
+          <div class="badge">Bepul</div>
+          <div class="price">0 <small>so'm</small></div>
+          <p class="t-3" style="font-size:.8rem;margin-bottom:1.25rem">Abadiy bepul</p>
+          <div class="feat">AI o'yin (3 daraja)</div>
+          <div class="feat">Asosiy akademiya darslari</div>
+          <div class="feat">Kunlik topishmoq</div>
+          <div class="feat">Lokal progress va yutuqlar</div>
+          <button class="btn btn-x" style="width:100%;margin-top:1.25rem" id="btnFree">Joriy tarif</button>
+        </div>
+        <div class="plan pro">
+          <div class="badge badge-g">Pro · Tavsiya</div>
+          <div class="price">49 000 <small>so'm / oy</small></div>
+          <p class="t-3" style="font-size:.8rem;margin-bottom:1.25rem">Demo: bir marta bosib ochiladi</p>
+          <div class="feat">Barcha 5 AI darajasi</div>
+          <div class="feat">To'liq akademiya</div>
+          <div class="feat">Cheksiz topishmoqlar</div>
+          <div class="feat">Tahlil + FEN/PGN</div>
+          <div class="feat">Barcha doska mavzulari</div>
+          <div class="feat">Kengaytirilgan statistika</div>
+          <button class="btn btn-p" style="width:100%;margin-top:1.25rem" id="btnPro">Pro ni ochish (demo)</button>
+        </div>
+      </div>
+      <p class="t-3" style="text-align:center;margin-top:2rem;font-size:.8rem;max-width:480px;margin-inline:auto">
+        Bu frontend demo. Haqiqiy to'lov (Click / Payme / Stripe) backend va hisob tizimi talab qiladi. Hozir Pro faqat lokal rejimda ochiladi.
+      </p>
+    </div>
+  </main>
+  <script type="module">
+    import { setupNav, toast } from '../js/util.js';
+    import { initI18n, t } from '../js/i18n.js';
+    import { getPlan, setPlan, track, PRODUCT } from '../js/product.js';
+    setupNav();
+    initI18n();
+    track('view_pricing');
+    const plan = getPlan();
+    const freeBtn = document.getElementById('btnFree');
+    const proBtn = document.getElementById('btnPro');
+    if (plan === 'pro') {
+      proBtn.textContent = 'Pro faol ✓';
+      proBtn.disabled = true;
+      freeBtn.textContent = 'Bepulga qaytish';
+      freeBtn.onclick = () => { setPlan('free'); toast('Bepul tarif', 'info'); location.reload(); };
+    } else {
+      freeBtn.disabled = true;
+      freeBtn.textContent = 'Joriy tarif';
+      proBtn.onclick = () => {
+        setPlan('pro');
+        track('activate_pro_demo');
+        toast('Pro ochildi (demo)', 'ok');
+        location.reload();
+      };
+    }
+  </script>
+</body>
+</html>

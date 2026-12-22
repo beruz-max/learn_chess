@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Topishmoqlar — CHESSVERSE</title>
+  <link rel="stylesheet" href="../css/tokens.css" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/layout.css" />
+  <link rel="stylesheet" href="../css/chessboard.css" />
+  <link rel="stylesheet" href="../css/wow.css" />
+  <style>
+    .pg{display:grid;grid-template-columns:1fr 290px;gap:1.75rem;max-width:940px;margin:0 auto}
+    @media(max-width:800px){.pg{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-in">
+      <a href="../index.html" class="logo"><span class="logo-m">♛</span><span>CHESSVERSE</span></a>
+      <div class="nav-l">
+        <a href="organish.html" class="nav-a">O'rganish</a>
+        <a href="oyna.html" class="nav-a">AI o'yin</a>
+        <a href="topishmoq.html" class="nav-a on">Topishmoq</a>
+        <a href="profil.html" class="nav-a">Profil</a>
+      </div>
+      <div class="nav-r">
+        <select class="lang-select" id="langSelect" style="background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:.35rem .55rem;color:var(--text);font-size:.8rem"></select><button class="mob-btn" id="menuBtn">☰</button></div>
+    </div>
+  </nav>
+  <div class="mob" id="mobileNav">
+    <a href="topishmoq.html" class="nav-a">Topishmoq</a>
+    <a href="oyna.html" class="nav-a">AI o'yin</a>
+    <a href="../index.html" class="nav-a">Bosh sahifa</a>
+  </div>
+  <main class="main">
+    <div class="container" style="padding:1.75rem 1.25rem 3.5rem">
+      <div style="text-align:center;margin-bottom:1.5rem">
+        <h1 style="font-size:1.7rem" data-i18n="puzzle.title">Topishmoqlar</h1>
+        <p class="t-2" data-i18n="puzzle.sub">Puzzles</p>
+        <div style="margin-top:.7rem">
+          <span class="badge" id="streak">🔥 0</span>
+          <span class="badge badge-g" id="rating" style="margin-left:.4rem">Reyting 1000</span>
+        </div>
+      </div>
+      <div class="pg">
+        <div>
+          <div id="status" class="status play">Eng yaxshi yurishni toping</div>
+          <div id="board"></div>
+          <div class="board-ctrls">
+            <button class="btn btn-x btn-sm" id="btnHint" data-i18n="puzzle.hint">Hint</button>
+            <button class="btn btn-x btn-sm" id="btnSol" data-i18n="puzzle.sol">Sol</button>
+            <button class="btn btn-p btn-sm" id="btnNext" data-i18n="puzzle.next">Next</button>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <h3 id="pTitle" style="font-family:var(--font);font-size:.95rem;margin-bottom:.35rem">Topishmoq</h3>
+            <p id="pCat" class="t-3" style="font-size:.8rem;margin-bottom:.7rem"></p>
+            <p id="pHint" style="display:none;color:var(--gold);font-size:.85rem"></p>
+            <p id="pFeed" style="font-size:.88rem;margin-top:.7rem"></p>
+          </div>
+          <div class="card" style="margin-top:.85rem">
+            <div style="font-size:.72rem;font-weight:600;color:var(--text-3);margin-bottom:.5rem" data-i18n="puzzle.cats">CATS</div>
+            <div id="cats" style="display:flex;flex-wrap:wrap;gap:.4rem"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <script src="../js/chess/chess.min.js"></script>
+  <script type="module">
+    import { ChessBoard } from '../js/chess/board.js';
+    import { setupNav, getUser, saveUser, toast, playSound } from '../js/util.js';
+    import { initI18n, t } from '../js/i18n.js';
+    import { confetti, celebrateWin } from '../js/wow.js';
+    setupNav();
+    initI18n();
+
+    const PUZZLES = [
+      { title: 'Orqa qator mati', cat: 'Mat', fen: '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', sol: ['a8'], hint: 'Ruh orqa qatorga', side: 'w' },
+      { title: 'Vazir mati', cat: 'Mat', fen: '7k/5Q2/6K1/8/8/8/8/8 w - - 0 1', sol: ['f8','g7','g8','h5','h7'], hint: 'Qochish kataklarini yoping', side: 'w' },
+      { title: 'Piyoda oshirish', cat: 'Endshpil', fen: '8/4P3/8/8/8/8/8/4K2k w - - 0 1', sol: ['e8'], hint: 'Oshiring', side: 'w' },
+      { title: 'Ruh skewer', cat: 'Skewer', fen: '4k3/8/8/8/8/8/8/R3K3 w Q - 0 1', sol: ['a8'], hint: 'Shohni siljiting', side: 'w' },
+      { title: 'Ot vilkasi', cat: 'Vilka', fen: '4k3/8/8/3n4/8/8/4K3/8 b - - 0 1', sol: ['d3','c3','e3','b4','f4','c2','e2'], hint: 'L shaklida ikki nishonga', side: 'b' },
+      { title: 'Oddiy mat', cat: 'Mat', fen: 'r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4', sol: [], hint: 'Bu pozitsiyada qora shaxda — himoya', side: 'b' },
+    ];
+
+    let pi = 0, solved = false, chess = null, cur = null;
+    let u = getUser();
+    document.getElementById('streak').innerHTML = '<span class="streak-fire">🔥 ' + (u.streak || 0) + '</span>';
+    document.getElementById('rating').textContent = 'Reyting ' + (u.puzzleRating || 1000);
+
+    const board = new ChessBoard(document.getElementById('board'), {
+      interactive: true,
+      onSelect(s) {
+        if (solved || !chess) return;
+        board.setLegal(chess.moves({ square: s, verbose: true }));
+      },
+      onMove({ from, to }) {
+        if (solved || !chess) return false;
+        const moves = chess.moves({ square: from, verbose: true });
+        const m = moves.find(x => x.to === to);
+        if (!m) return false;
+        const uci = from + to;
+        const ok = !cur.sol.length || cur.sol.some(s => uci.startsWith(s) || m.san.toLowerCase().replace(/[+#]/g,'').includes(s));
+        chess.move(m);
+        board.setFen(chess.fen());
+        board.setLast(from, to);
+        playSound(ok ? 'move' : 'capture');
+        if (ok) {
+          solved = true;
+          document.getElementById('pFeed').innerHTML = '<span style="color:var(--emerald);font-weight:600">' + t('puzzle.ok') + '</span>';
+          document.getElementById('status').textContent = 'Yechildi!';
+          document.getElementById('status').className = 'status over';
+          u = getUser();
+          u.streak = (u.streak || 0) + 1;
+          u.puzzleRating = (u.puzzleRating || 1000) + 10;
+          u.xp = (u.xp || 0) + 15;
+          saveUser(u);
+          document.getElementById('streak').innerHTML = '<span class="streak-fire">🔥 ' + u.streak + '</span>';
+          document.getElementById('rating').textContent = 'Reyting ' + u.puzzleRating;
+          toast('To\'g\'ri!', 'ok');
+          if ((u.streak || 0) % 3 === 0) confetti(1800);
+          if ((u.streak || 0) >= 5) celebrateWin();
+        } else {
+          document.getElementById('pFeed').innerHTML = '<span style="color:var(--danger)">' + t('puzzle.bad') + '</span>';
+          setTimeout(() => { chess.undo(); board.setFen(chess.fen()); board.clearSelect(); }, 450);
+        }
+        return true;
+      },
+    });
+
+    function load(p) {
+      cur = p; solved = false;
+      chess = new Chess(p.fen);
+      board.setFen(p.fen);
+      board.setOrientation(p.side === 'b' ? 'black' : 'white');
+      document.getElementById('pTitle').textContent = p.title;
+      document.getElementById('pCat').textContent = p.cat;
+      document.getElementById('pHint').style.display = 'none';
+      document.getElementById('pHint').textContent = p.hint;
+      document.getElementById('pFeed').textContent = '';
+      document.getElementById('status').textContent = t('puzzle.find');
+      document.getElementById('status').className = 'status play';
+    }
+
+    const cats = [...new Set(PUZZLES.map(p => p.cat))];
+    document.getElementById('cats').innerHTML = cats.map(c =>
+      `<button class="btn btn-x btn-sm" data-c="${c}">${c}</button>`
+    ).join('');
+    document.getElementById('cats').onclick = (e) => {
+      const c = e.target.dataset.c;
+      if (!c) return;
+      const i = PUZZLES.findIndex(p => p.cat === c);
+      if (i >= 0) { pi = i; load(PUZZLES[pi]); }
+    };
+
+    document.getElementById('btnHint').onclick = () => { document.getElementById('pHint').style.display = 'block'; };
+    document.getElementById('btnSol').onclick = () => {
+      document.getElementById('pFeed').textContent = cur.sol.length ? 'Javob: ' + cur.sol.join(' / ') : 'Erkin himoya';
+      solved = true;
+    };
+    document.getElementById('btnNext').onclick = () => { pi = (pi + 1) % PUZZLES.length; load(PUZZLES[pi]); };
+    load(PUZZLES[0]);
+  </script>
+</body>
+</html>

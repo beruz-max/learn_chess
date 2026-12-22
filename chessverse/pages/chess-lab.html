@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chess Lab — CHESSVERSE</title>
+  <link rel="stylesheet" href="../css/tokens.css" />
+  <link rel="stylesheet" href="../css/reset.css" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/layout.css" />
+  <link rel="stylesheet" href="../css/components.css" />
+  <link rel="stylesheet" href="../css/chessboard.css" />
+  <link rel="stylesheet" href="../css/animations.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+  <style>
+    .lab-layout {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: var(--space-8);
+      max-width: 1000px;
+      margin-inline: auto;
+    }
+    @media (max-width: 850px) { .lab-layout { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <a href="../index.html" class="logo"><span class="logo-icon">♛</span><span>CHESSVERSE</span></a>
+      <div class="nav-links">
+        <a href="academy.html" class="nav-link">Academy</a>
+        <a href="arena.html" class="nav-link">Arena</a>
+        <a href="chess-lab.html" class="nav-link active">Chess Lab</a>
+        <a href="puzzles.html" class="nav-link">Puzzles</a>
+        <a href="profile.html" class="nav-link">Profile</a>
+      </div>
+      <div class="nav-actions">
+        <select class="lang-select" id="langSelect"><option value="en">EN</option><option value="uz">UZ</option><option value="ru">RU</option></select>
+        <button class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main-content">
+    <div class="container" style="padding-top:var(--space-8);padding-bottom:var(--space-16);">
+      <div style="text-align:center;margin-bottom:var(--space-8);">
+        <h1 style="font-size:var(--text-3xl);">Chess Lab</h1>
+        <p style="color:var(--cv-text-secondary);">Analysis board · FEN import · Free exploration</p>
+      </div>
+
+      <div class="lab-layout">
+        <div>
+          <div id="board" class="board-container"></div>
+          <div class="board-controls">
+            <button class="btn btn-secondary btn-sm" id="btnFlip">⇅ Flip</button>
+            <button class="btn btn-secondary btn-sm" id="btnReset">↻ Start Position</button>
+            <button class="btn btn-secondary btn-sm" id="btnClear">Clear</button>
+            <button class="btn btn-primary btn-sm" id="btnAnalyze">Analyze</button>
+          </div>
+          <div id="evalInfo" style="text-align:center;margin-top:var(--space-3);font-size:var(--text-sm);color:var(--cv-text-muted);"></div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:var(--space-4);">
+            <h4 style="font-family:var(--font-body);margin-bottom:var(--space-3);font-size:var(--text-sm);">FEN</h4>
+            <textarea class="form-input" id="fenInput" rows="3" style="font-family:var(--font-mono);font-size:var(--text-xs);resize:vertical;"></textarea>
+            <div style="display:flex;gap:var(--space-2);margin-top:var(--space-3);">
+              <button class="btn btn-primary btn-sm" id="btnLoadFen">Load FEN</button>
+              <button class="btn btn-secondary btn-sm" id="btnCopyFen">Copy</button>
+            </div>
+          </div>
+          <div class="card" style="margin-bottom:var(--space-4);">
+            <div class="move-list-header">Moves</div>
+            <div class="move-list" id="moveList" style="max-height:200px;"><div class="text-muted" style="font-size:var(--text-xs);">Explore freely</div></div>
+          </div>
+          <div class="card">
+            <h4 style="font-family:var(--font-body);margin-bottom:var(--space-3);font-size:var(--text-sm);">Quick links</h4>
+            <a href="puzzles.html" class="btn btn-secondary btn-sm" style="width:100%;margin-bottom:var(--space-2);">Puzzle Trainer</a>
+            <a href="play-computer.html" class="btn btn-secondary btn-sm" style="width:100%;">Play vs Engine</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+  <script type="module">
+    import { initApp, showToast } from '../js/app.js';
+    import { ChessGame } from '../js/chess/game.js';
+    import { getEngine } from '../js/chess/engine.js';
+
+    initApp();
+
+    const fenInput = document.getElementById('fenInput');
+    const moveListEl = document.getElementById('moveList');
+    const evalInfo = document.getElementById('evalInfo');
+
+    const game = new ChessGame(document.getElementById('board'), {
+      mode: 'analysis',
+      playerColor: 'w',
+      onUpdate: (state) => {
+        fenInput.value = state.fen;
+        const hist = state.history || [];
+        if (!hist.length) {
+          moveListEl.innerHTML = '<div class="text-muted" style="font-size:var(--text-xs);">Explore freely</div>';
+        } else {
+          let html = '';
+          for (let i = 0; i < hist.length; i += 2) {
+            const num = Math.floor(i / 2) + 1;
+            html += `<div class="move-pair"><span class="move-num">${num}.</span><span class="move-san">${hist[i]?.san || ''}</span><span class="move-san">${hist[i+1]?.san || ''}</span></div>`;
+          }
+          moveListEl.innerHTML = html;
+        }
+      },
+    });
+
+    // Allow both sides to move in analysis
+    game.options.mode = 'local';
+
+    fenInput.value = game.getFen();
+
+    document.getElementById('btnFlip').onclick = () => game.board.flip();
+    document.getElementById('btnReset').onclick = () => { game.reset(); evalInfo.textContent = ''; };
+    document.getElementById('btnClear').onclick = () => {
+      game.loadFen('8/8/8/8/8/8/8/8 w - - 0 1');
+      evalInfo.textContent = '';
+    };
+    document.getElementById('btnLoadFen').onclick = () => {
+      const ok = game.loadFen(fenInput.value.trim());
+      if (ok) showToast('Position loaded', 'success');
+      else showToast('Invalid FEN', 'error');
+    };
+    document.getElementById('btnCopyFen').onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(fenInput.value);
+        showToast('FEN copied', 'info');
+      } catch {
+        showToast('Copy failed', 'error');
+      }
+    };
+    document.getElementById('btnAnalyze').onclick = async () => {
+      evalInfo.textContent = 'Analyzing…';
+      try {
+        const eng = await getEngine();
+        const res = await eng.evaluate(game.getFen(), 12);
+        if (res.source === 'fallback') {
+          evalInfo.textContent = 'Engine unavailable — analysis not possible in fallback mode';
+        } else {
+          const sign = res.score > 0 ? '+' : '';
+          evalInfo.innerHTML = `Eval: <strong style="color:var(--cv-emerald)">${sign}${res.score.toFixed(2)}</strong>` +
+            (res.bestMove ? ` · Best: <code>${res.bestMove}</code>` : '');
+        }
+      } catch (e) {
+        evalInfo.textContent = 'Analysis failed';
+      }
+    };
+  </script>
+</body>
+</html>

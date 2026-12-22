@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Do'st bilan onlayn o'yin — CHESSVERSE</title>
+  <link rel="stylesheet" href="../css/tokens.css" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/layout.css" />
+  <link rel="stylesheet" href="../css/chessboard.css" />
+  <link rel="stylesheet" href="../css/wow.css" />
+  <style>
+    .online-grid{display:grid;grid-template-columns:minmax(320px,620px) 300px;gap:1.25rem;max-width:1000px;margin:auto}
+    .room-card{padding:1.1rem}.room-code{font-family:var(--font-m);font-size:1.45rem;letter-spacing:.18em;text-align:center;color:var(--emerald)}
+    .room-actions{display:grid;grid-template-columns:1fr 1fr;gap:.55rem}.room-actions input{grid-column:1/-1;text-transform:uppercase}
+    .chat-box{height:170px;overflow:auto;padding:.6rem;border-radius:10px;background:rgba(0,0,0,.16);font-size:.82rem}
+    .chat-msg{margin:.25rem 0}.chat-msg strong{color:var(--emerald)}
+    .connection{display:inline-flex;align-items:center;gap:.4rem;font-size:.75rem;color:var(--text-3)}
+    .connection i{width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold)}
+    .connection.live i{background:var(--emerald);box-shadow:0 0 10px var(--emerald)}
+    .side-stack{display:flex;flex-direction:column;gap:.75rem}
+    @media(max-width:820px){.online-grid{grid-template-columns:1fr}.side-stack{order:-1}}
+  </style>
+</head>
+<body>
+  <nav class="navbar"><div class="nav-in"><a href="../index.html" class="logo"><span class="logo-m">♛</span><span>CHESSVERSE</span></a><div class="nav-l"><a href="organish.html" class="nav-a">O'rganish</a><a href="oyna.html" class="nav-a">AI o'yin</a><a class="nav-a on">Do'stlar</a></div><div class="nav-r"><a href="../index.html" class="btn btn-x btn-sm">Bosh sahifa</a></div></div></nav>
+  <main class="main"><div class="container" style="padding:1.5rem 1.25rem 3.5rem">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:1.25rem;gap:1rem"><div><div class="label">Real-time arena</div><h1 style="font-size:1.65rem">Do'st bilan onlayn shaxmat</h1></div><span class="connection" id="connection"><i></i><span>Serverga ulanmoqda</span></span></div>
+    <div class="online-grid">
+      <div><div id="status" class="status play">Xona yarating yoki kod bilan qo‘shiling</div><div id="board"></div><div class="board-ctrls"><button class="btn btn-x btn-sm" id="btnFlip">⇅ Aylantirish</button><button class="btn btn-x btn-sm" id="btnNew">↻ Yangi o'yin</button></div></div>
+      <aside class="side-stack">
+        <div class="card room-card">
+          <div style="font-size:.72rem;color:var(--text-3);font-weight:700;margin-bottom:.55rem">XONA</div>
+          <input class="form-i" id="name" maxlength="24" placeholder="Ismingiz" style="margin-bottom:.55rem" />
+          <div class="room-actions"><input class="form-i" id="roomCode" maxlength="6" placeholder="XONA KODI" /><button class="btn btn-p" id="btnCreate">Xona yaratish</button><button class="btn btn-x" id="btnJoin">Qo'shilish</button></div>
+          <div id="roomInfo" style="display:none;margin-top:.75rem"><div class="t-3" style="font-size:.72rem;text-align:center">Do'stingizga yuboring</div><div class="room-code" id="codeText"></div><button class="btn btn-x btn-sm" style="width:100%;margin-top:.5rem" id="btnCopy">Havolani nusxalash</button></div>
+        </div>
+        <div class="card"><div style="font-size:.72rem;color:var(--text-3);font-weight:700;margin-bottom:.55rem">CHAT</div><div class="chat-box" id="chatBox"></div><div style="display:flex;gap:.45rem;margin-top:.55rem"><input class="form-i" id="chatInput" placeholder="Xabar..." /><button class="btn btn-p btn-sm" id="btnChat">➤</button></div></div>
+      </aside>
+    </div>
+  </div></main>
+  <script src="../js/chess/chess.min.js"></script>
+  <script>
+    if (typeof Chess === 'undefined') document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"><\/script>');
+  </script>
+  <script type="module">
+    import { ChessGame } from '../js/chess/game.js?v=20261219';
+    import { setupNav, toast } from '../js/util.js';
+    import { showVictoryCinematic } from '../js/wow.js?v=20261219';
+
+    setupNav();
+    const statusEl = document.getElementById('status');
+    const connection = document.getElementById('connection');
+    let socket, playerId, playerColor = 'w', roomCode = '', myName = localStorage.getItem('cv_online_name') || '', creatingRoom = false;
+    document.getElementById('name').value = myName;
+
+    const game = new ChessGame(document.getElementById('board'), {
+      mode: 'remote', playerColor,
+      onUpdate(s) {
+        if (s.gameOver) statusEl.textContent = 'O‘yin tugadi — ' + s.result;
+        else if (!roomCode) statusEl.textContent = 'Xona yarating yoki kod bilan qo‘shiling';
+        else statusEl.textContent = s.thinking ? 'AI hisoblanmoqda' : ((playerColor === s.turn) ? 'Sizning navbatingiz' : 'Raqib yurmoqda') + ' — ' + (s.turn === 'w' ? 'Oq' : 'Qora');
+      },
+      onRemoteMove(move) {
+        socket?.send(JSON.stringify({ type:'move', move: move.from + move.to + move.promotion, from:move.from, to:move.to, fen:move.fen }));
+      },
+      onGameOver({ result }) {
+        const won = (result === '1-0' && playerColor === 'w') || (result === '0-1' && playerColor === 'b');
+        if (won) showVictoryCinematic('Siz yutdingiz');
+        else toast(result === '1/2-1/2' ? 'Durang' : 'Raqib yutdi', 'info');
+      }
+    });
+
+    function connect() {
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      socket = new WebSocket(proto + '//' + location.host + '/ws');
+      socket.onopen = () => {
+        connection.classList.add('live');
+        connection.querySelector('span').textContent = 'Server ulandi';
+        document.getElementById('btnCreate').disabled = false;
+        document.getElementById('btnJoin').disabled = false;
+      };
+      socket.onclose = () => {
+        connection.classList.remove('live');
+        connection.querySelector('span').textContent = 'Ulanish uzildi';
+        document.getElementById('btnCreate').disabled = true;
+        document.getElementById('btnJoin').disabled = true;
+        roomCode = '';
+        playerId = '';
+        document.getElementById('roomInfo').style.display = 'none';
+        statusEl.textContent = 'Serverga qayta ulanmoqda…';
+        setTimeout(connect, 1800);
+      };
+      socket.onerror = () => {
+        connection.classList.remove('live');
+        connection.querySelector('span').textContent = 'Serverga ulanmadi';
+      };
+      socket.onmessage = ({ data }) => {
+        const msg = JSON.parse(data);
+        if (msg.type === 'created' || msg.type === 'joined') {
+          creatingRoom = false;
+          document.getElementById('btnCreate').disabled = false;
+          roomCode = msg.code; playerId = msg.playerId; playerColor = msg.color;
+          game.opts.playerColor = playerColor;
+          game.board.setOrientation(playerColor === 'b' ? 'black' : 'white');
+          document.getElementById('roomInfo').style.display = 'block';
+          document.getElementById('codeText').textContent = roomCode;
+          statusEl.textContent = msg.type === 'created' ? 'Do‘st kutilyapti…' : 'O‘yin tayyor — Oq yuradi';
+          toast(msg.type === 'created' ? 'Xona yaratildi' : 'Xonaga qo‘shildingiz', 'ok');
+        }
+        if (msg.type === 'matchReady') statusEl.textContent = 'Raqib ulandi — Oq yuradi';
+        if (msg.type === 'move' && msg.by !== playerId) {
+          const applied = game.applyRemoteMove(msg.from, msg.to, msg.move?.slice(4) || '');
+          if (!applied) toast('Yurish qabul qilinmadi', 'err');
+        }
+        if (msg.type === 'reset') { game.reset(); statusEl.textContent = 'Yangi o‘yin boshlandi'; }
+        if (msg.type === 'chat') addChat(msg.name, msg.text);
+        if (msg.type === 'playerLeft') { statusEl.textContent = msg.name + ' chiqib ketdi'; toast(msg.name + ' o‘yinni tark etdi', 'info'); }
+        if (msg.type === 'left') {
+          roomCode = '';
+          playerId = '';
+          document.getElementById('roomInfo').style.display = 'none';
+          statusEl.textContent = 'Xona yarating yoki kod bilan qo‘shiling';
+        }
+        if (msg.type === 'error') {
+          creatingRoom = false;
+          document.getElementById('btnCreate').disabled = false;
+          toast(msg.message, 'err');
+        }
+      };
+    }
+
+    function sendRoom(type, extra = {}) {
+      myName = document.getElementById('name').value.trim() || 'Mehmon';
+      localStorage.setItem('cv_online_name', myName);
+      if (!socket || socket.readyState !== 1) return toast('Serverga ulanilmagan', 'err');
+      socket.send(JSON.stringify({ type, name:myName, code:roomCode || document.getElementById('roomCode').value.trim(), ...extra }));
+    }
+
+    document.getElementById('btnCreate').onclick = () => {
+      if (!socket || socket.readyState !== WebSocket.OPEN) return toast('Serverga ulanmoqda, bir soniya kuting', 'err');
+      if (roomCode) return toast('Siz allaqachon xonadasiz', 'info');
+      if (creatingRoom) return;
+      creatingRoom = true;
+      document.getElementById('btnCreate').disabled = true;
+      sendRoom('create');
+    };
+    document.getElementById('btnJoin').onclick = () => {
+      if (!socket || socket.readyState !== WebSocket.OPEN) return toast('Serverga ulanmoqda, bir soniya kuting', 'err');
+      if (roomCode) return toast('Avval joriy xonadan chiqing', 'info');
+      const code = document.getElementById('roomCode').value.trim().toUpperCase();
+      if (code.length < 4) return toast('Xona kodini kiriting', 'err');
+      document.getElementById('roomCode').value = code;
+      sendRoom('join');
+    };
+    document.getElementById('btnFlip').onclick = () => game.board.flip();
+    document.getElementById('btnNew').onclick = () => {
+      if (!roomCode) return toast('Avval xona yarating yoki qo‘shiling', 'info');
+      if (!socket || socket.readyState !== WebSocket.OPEN) return toast('Serverga ulanilmagan', 'err');
+      socket.send(JSON.stringify({ type:'reset' }));
+    };
+    document.getElementById('btnChat').onclick = sendChat;
+    document.getElementById('chatInput').onkeydown = e => { if (e.key === 'Enter') sendChat(); };
+    document.getElementById('btnCopy').onclick = async () => {
+      const link = location.origin + location.pathname + '?room=' + roomCode;
+      await navigator.clipboard?.writeText(link).catch(()=>{});
+      toast('Havola nusxalandi', 'ok');
+      if (navigator.share) navigator.share({ title:'CHESSVERSE onlayn o‘yini', text:roomCode + ' xona kodi', url:link }).catch(()=>{});
+    };
+    function sendChat(){
+      const input=document.getElementById('chatInput');
+      const text=input.value.trim();
+      if(!text) return;
+      if(!roomCode) return toast('Avval xona yarating yoki qo‘shiling', 'info');
+      if(!socket || socket.readyState !== WebSocket.OPEN) return toast('Serverga ulanilmagan', 'err');
+      socket.send(JSON.stringify({type:'chat',text}));
+      input.value='';
+    }
+    function addChat(name,text){ const box=document.getElementById('chatBox'); box.insertAdjacentHTML('beforeend',`<div class="chat-msg"><strong>${name}:</strong> ${text.replace(/[<>]/g,'')}</div>`); box.scrollTop=box.scrollHeight; }
+
+    connect();
+    const urlCode = new URLSearchParams(location.search).get('room');
+    if (urlCode) document.getElementById('roomCode').value = urlCode.toUpperCase();
+  </script>
+</body>
+</html>

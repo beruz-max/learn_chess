@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sozlamalar — CHESSVERSE</title>
+  <link rel="stylesheet" href="../css/tokens.css" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/layout.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-in">
+      <a href="../index.html" class="logo"><span class="logo-m">♛</span><span>CHESSVERSE</span></a>
+      <div class="nav-l">
+        <a href="profil.html" class="nav-a">Profil</a>
+        <a href="sozlamalar.html" class="nav-a on">Sozlamalar</a>
+        <a href="narxlar.html" class="nav-a">Narxlar</a>
+      </div>
+      <div class="nav-r"><button class="mob-btn" id="menuBtn">☰</button></div>
+    </div>
+  </nav>
+  <div class="mob" id="mobileNav">
+    <a href="sozlamalar.html" class="nav-a">Sozlamalar</a>
+    <a href="../index.html" class="nav-a">Bosh sahifa</a>
+  </div>
+  <main class="main">
+    <div class="container" style="padding:2rem 1.25rem 3.5rem;max-width:520px">
+      <h1 style="font-size:1.5rem;margin-bottom:1.25rem">Sozlamalar</h1>
+      <div class="card" style="margin-bottom:1rem">
+        <div style="font-size:.72rem;font-weight:600;color:var(--text-3);margin-bottom:.85rem">MAHSULOT</div>
+        <p style="font-size:.9rem;margin-bottom:.35rem">Tarif: <strong id="planLabel">Bepul</strong></p>
+        <p class="t-3" style="font-size:.8rem;margin-bottom:1rem">Versiya: 1.0.0-mvp</p>
+        <a href="narxlar.html" class="btn btn-x btn-sm">Tariflarni ko'rish</a>
+      </div>
+      <div class="card" style="margin-bottom:1rem">
+        <div style="font-size:.72rem;font-weight:600;color:var(--text-3);margin-bottom:.85rem">MA'LUMOTLAR</div>
+        <p class="t-2" style="font-size:.85rem;margin-bottom:1rem">Progressingizni JSON sifatida yuklab oling yoki qayta yuklang.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:.5rem">
+          <button class="btn btn-p btn-sm" id="btnExport">Eksport</button>
+          <label class="btn btn-x btn-sm" style="cursor:pointer">
+            Import <input type="file" id="importFile" accept="application/json" hidden />
+          </label>
+          <button class="btn btn-x btn-sm" id="btnReset" style="color:var(--danger)">Hammasini tozalash</button>
+        </div>
+      </div>
+      <div class="card">
+        <div style="font-size:.72rem;font-weight:600;color:var(--text-3);margin-bottom:.85rem">MAXFIYLIK</div>
+        <p class="t-2" style="font-size:.85rem">Hamma ma'lumot faqat shu qurilma brauzerida saqlanadi. Serverga yuborilmaydi. Bu startup MVP demo.</p>
+      </div>
+    </div>
+  </main>
+  <script type="module">
+    import { setupNav, toast, getUser, saveUser } from '../js/util.js';
+    import { getPlan, exportUserData, importUserData, track } from '../js/product.js';
+    setupNav();
+    document.getElementById('planLabel').textContent = getPlan() === 'pro' ? 'Pro (demo)' : 'Bepul';
+    document.getElementById('btnExport').onclick = () => {
+      const blob = new Blob([exportUserData()], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'chessverse-data.json';
+      a.click();
+      track('export_data');
+      toast('Yuklab olindi', 'ok');
+    };
+    document.getElementById('importFile').onchange = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        importUserData(text);
+        track('import_data');
+        toast('Import qilindi', 'ok');
+        setTimeout(() => location.reload(), 500);
+      } catch {
+        toast('Noto\'g\'ri fayl', 'err');
+      }
+    };
+    document.getElementById('btnReset').onclick = () => {
+      if (!confirm('Barcha progress o\'chirilsinmi?')) return;
+      ['cv_user','cv_lessons','cv_daily','cv_onboarded','cv_events'].forEach(k => localStorage.removeItem(k));
+      track('reset_data');
+      toast('Tozalandi', 'info');
+      setTimeout(() => location.href = '../index.html', 400);
+    };
+  </script>
+</body>
+</html>
